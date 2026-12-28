@@ -238,6 +238,45 @@ class DailyChallengeBanner extends StatelessWidget {
   }
 }
 
+const teacherSteps = <String>[
+  'Open a hobby: Drawing, Mandala Art, or Makeup Artist.',
+  'Start a new activity with the "Start new" button.',
+  'Create your artwork using the tools on screen.',
+  'Save it with the Save button (or Ctrl+S).',
+  'Complete the short quiz to finish the activity.',
+];
+
+class TeacherWelcomeDialog extends StatelessWidget {
+  const TeacherWelcomeDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: const Icon(Icons.school_rounded),
+      title: const Text('Welcome, Teacher!'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Your work stays separate in your own profile.'),
+          const SizedBox(height: 12),
+          for (var i = 0; i < teacherSteps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('${i + 1}. ${teacherSteps[i]}'),
+            ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Start trying'),
+        ),
+      ],
+    );
+  }
+}
+
 class HobbyHuntApp extends StatelessWidget {
   const HobbyHuntApp({super.key});
 
@@ -380,6 +419,25 @@ class ProfileStore {
       profiles: List<UserProfile>.unmodifiable(profiles),
       activeProfile: profile,
     );
+  }
+
+  static Future<ProfileSession> ensureTeacher() async {
+    final session = await loadSession();
+    final existing = session.profiles.firstWhere(
+      (profile) => profile.name.toLowerCase() == 'teacher',
+      orElse: () => const UserProfile(id: '', name: ''),
+    );
+    if (existing.id.isNotEmpty) return select(existing.id);
+    return create('Teacher');
+  }
+
+  static Future<ProfileSession> ensureStudent() async {
+    final session = await loadSession();
+    final existing = session.profiles.firstWhere(
+      (profile) => profile.name.toLowerCase() == 'me',
+      orElse: () => defaultProfile,
+    );
+    return select(existing.id);
   }
 }
 
@@ -706,7 +764,9 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
   Future<void> _selectProfile(UserProfile profile) async {
     try {
       final session = await ProfileStore.select(profile.id);
-      if (mounted) setState(() => _profileSession = Future.value(session));
+      if (mounted) setState(() {
+      _profileSession = Future.value(session);
+    });
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -746,7 +806,9 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
       );
       if (name == null) return;
       final session = await ProfileStore.create(name);
-      if (mounted) setState(() => _profileSession = Future.value(session));
+      if (mounted) setState(() {
+      _profileSession = Future.value(session);
+    });
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -755,6 +817,99 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
     } finally {
       controller.dispose();
     }
+  }
+
+  Future<void> _tryAsTeacher() async {
+    try {
+      final session = await ProfileStore.ensureTeacher();
+      if (!mounted) return;
+      setState(() {
+      _profileSession = Future.value(session);
+    });
+      await showDialog<void>(
+        context: context,
+        builder: (context) => const TeacherWelcomeDialog(),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open Teacher mode: $error')),
+      );
+    }
+  }
+
+  Future<void> _switchToStudent() async {
+    try {
+      final session = await ProfileStore.ensureStudent();
+      if (mounted) setState(() {
+      _profileSession = Future.value(session);
+    });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not switch profile: $error')),
+      );
+    }
+  }
+
+  Widget _buildTeacherCard(BuildContext context, UserProfile profile) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isTeacher = profile.name.toLowerCase() == 'teacher';
+    return Container(
+      key: const ValueKey('teacher-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isTeacher
+            ? colorScheme.tertiaryContainer
+            : colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.school_rounded, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                isTeacher ? 'Teacher quick start' : 'Teachers can try',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (isTeacher) ...[
+            for (var i = 0; i < teacherSteps.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('${i + 1}. ${teacherSteps[i]}'),
+              ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('switch-to-me-button'),
+              onPressed: _switchToStudent,
+              icon: const Icon(Icons.person_rounded),
+              label: const Text('Switch back to Me'),
+            ),
+          ] else ...[
+            Text(
+              'One tap opens a separate Teacher space to try every hobby, '
+              'save artwork, and complete the quiz.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const ValueKey('teacher-try-button'),
+              onPressed: _tryAsTeacher,
+              icon: const Icon(Icons.school_rounded),
+              label: const Text('Try as Teacher'),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _openActivity(
@@ -1024,6 +1179,8 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                   ),
                   const SizedBox(height: 24),
                   _buildDailyChallengeCard(context, DailyChallenge.today()),
+                  const SizedBox(height: 14),
+                  _buildTeacherCard(context, session.activeProfile),
                   const SizedBox(height: 28),
                   Text(
                     'Choose an activity',

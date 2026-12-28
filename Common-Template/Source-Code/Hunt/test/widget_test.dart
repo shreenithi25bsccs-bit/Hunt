@@ -954,6 +954,66 @@ void main() {
     expect(find.text('Latest quiz result: Felt Happy; Loved it'), findsOneWidget);
   });
 
+  testWidgets('teacher can try a full hobby flow in a separate profile', (
+    tester,
+  ) async {
+    await _pumpHobbyHuntApp(tester);
+    final tryButton = find.byKey(const ValueKey('teacher-try-button'));
+    await tester.ensureVisible(tryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(tryButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome, Teacher!'), findsOneWidget);
+    expect(find.text('1. Open a hobby: Drawing, Mandala Art, or Makeup Artist.'), findsOneWidget);
+    await tester.tap(find.text('Start trying'));
+    await tester.pumpAndSettle();
+    expect(find.text('Teacher quick start'), findsOneWidget);
+    expect(find.byKey(const ValueKey('switch-to-me-button')), findsOneWidget);
+
+    await _tapActivity(tester, 'Start drawing');
+    await _skipMoodCheckIn(tester);
+    await tester.ensureVisible(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(center + const Offset(40, 25));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Save drawing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save drawing'));
+    await tester.pumpAndSettle();
+    expect(find.text('A quick drawing check-in'), findsOneWidget);
+    await tester.ensureVisible(find.text('Relaxed'));
+    await tester.tap(find.text('Relaxed'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Yes, I did!'));
+    await tester.tap(find.text('Yes, I did!'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Activity Completed'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    final teacher = (await ProfileStore.loadSession()).activeProfile;
+    expect(teacher.name, 'Teacher');
+    final teacherDrawings = await DrawingGalleryStore.load(profileId: teacher.id);
+    expect(teacherDrawings, hasLength(1));
+    expect(teacherDrawings.first.feeling, 'Relaxed');
+    expect(await DrawingGalleryStore.load(), isEmpty);
+  });
+
   test('daily challenge rotates drawing, mandala and makeup designs by day', () {
     final today = DailyChallenge.forDate(DateTime(2026, 12, 29));
     final sameDay = DailyChallenge.forDate(DateTime(2026, 12, 29, 22, 30));
