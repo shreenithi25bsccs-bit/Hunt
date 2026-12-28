@@ -754,6 +754,24 @@ class HobbyHomePage extends StatefulWidget {
 
 class _HobbyHomePageState extends State<HobbyHomePage> {
   late Future<ProfileSession> _profileSession;
+  int _tabIndex = 0;
+  int _generation = 0;
+
+  void _openTab(int index) {
+    setState(() {
+      _tabIndex = index;
+      _generation++;
+    });
+  }
+
+  static const _navItems = <({String label, IconData icon})>[
+    (label: 'Home', icon: Icons.home_rounded),
+    (label: 'Hobbies', icon: Icons.apps_rounded),
+    (label: 'Gallery', icon: Icons.collections_bookmark_outlined),
+    (label: 'Journal', icon: Icons.menu_book_rounded),
+    (label: 'Quiz', icon: Icons.quiz_rounded),
+    (label: 'Progress', icon: Icons.bar_chart_rounded),
+  ];
 
   @override
   void initState() {
@@ -1002,7 +1020,7 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
             body: Center(child: Text('Loading your local profile…')),
           );
         }
-        return _buildHome(context, snapshot.data!);
+        return _buildShell(context, snapshot.data!);
       },
     );
   }
@@ -1080,11 +1098,10 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
         ? (width - 72) / 2
         : width - 40;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1050),
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1050),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: Column(
@@ -1251,7 +1268,7 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _buildQuizSection(context, session.activeProfile),
+                  _buildHomeNavigation(context),
                   const SizedBox(height: 24),
                   Center(
                     child: Text(
@@ -1267,128 +1284,52 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
             ),
           ),
         ),
-      ),
     );
   }
 
-  Widget _buildQuizSection(BuildContext context, UserProfile profile) {
+  Widget _buildHomeNavigation(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      key: const ValueKey('quiz-section'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (var i = 1; i < _navItems.length; i++)
+          ActionChip(
+            key: ValueKey(
+              'nav-${_navItems[i].label.toLowerCase().replaceAll(" ", "-")}',
+            ),
+            avatar: Icon(_navItems[i].icon, size: 18),
+            label: Text(_navItems[i].label),
+            onPressed: () => _openTab(i),
+            backgroundColor: colorScheme.surfaceContainerHighest,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildShell(BuildContext context, ProfileSession session) {
+    final profile = session.activeProfile;
+    return Scaffold(
+      body: IndexedStack(
+        index: _tabIndex,
         children: [
-          Row(
-            children: [
-              Icon(Icons.quiz_rounded, color: colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                'Quiz',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Six quick questions about your favourite designs, colours, '
-            'decorations, and experience.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 12),
-          FutureBuilder<List<InterestQuizAnswer>>(
-            future: InterestQuizStore.load(profileId: profile.id),
-            builder: (context, snapshot) {
-              final answers = snapshot.data ?? const <InterestQuizAnswer>[];
-              return Column(
-                children: [
-                  for (final quiz in InterestQuizzes.all)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          Icon(quiz.icon, size: 20, color: colorScheme.primary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(quiz.hobby),
-                                if (answers.any(
-                                  (answer) => answer.hobby == quiz.hobby,
-                                ))
-                                  Text(
-                                    'Saved your 6 answers',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: colorScheme.primary,
-                                        ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          FilledButton.tonal(
-                            key: ValueKey('interest-quiz-${quiz.hobby}'),
-                            onPressed: () =>
-                                _openInterestQuiz(context, profile, quiz),
-                            child: const Text('Take quiz'),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          _buildHome(context, session),
+          HobbiesPage(profile: profile),
+          MyGalleryPage(key: ValueKey('gallery-$_generation'), profile: profile),
+          JournalPage(key: ValueKey('journal-$_generation'), profile: profile),
+          QuizPage(key: ValueKey('quiz-$_generation'), profile: profile),
+          ProgressPage(key: ValueKey('progress-$_generation'), profile: profile),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: _openTab,
+        destinations: [
+          for (final item in _navItems)
+            NavigationDestination(icon: Icon(item.icon), label: item.label),
         ],
       ),
     );
-  }
-
-  Future<void> _openInterestQuiz(
-    BuildContext context,
-    UserProfile profile,
-    InterestQuiz quiz,
-  ) async {
-    final answers = await showDialog<List<String>>(
-      context: context,
-      builder: (context) => InterestQuizDialog(quiz: quiz),
-    );
-    if (answers == null || !context.mounted) return;
-    try {
-      await InterestQuizStore.save(
-        profileId: profile.id,
-        hobby: quiz.hobby,
-        answers: answers,
-      );
-      if (!context.mounted) return;
-      setState(() {});
-      await showDialog<void>(
-        context: context,
-        builder: (context) => InterestQuizFeedbackDialog(
-          quiz: quiz,
-          answers: answers,
-        ),
-      );
-    } on Exception catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save quiz answers: $error')),
-      );
-    }
   }
 }
 
@@ -3869,50 +3810,66 @@ class GalleryItem {
       savedAt = value.savedAt,
       drawing = value,
       mandala = null,
-      makeup = null;
+      makeup = null,
+      scene = null;
 
   GalleryItem.mandala(SavedMandala value)
     : id = 'mandala-${value.id}',
       savedAt = value.savedAt,
       drawing = null,
       mandala = value,
-      makeup = null;
+      makeup = null,
+      scene = null;
 
   GalleryItem.makeup(SavedMakeupLook value)
     : id = 'makeup-${value.id}',
       savedAt = value.savedAt,
       drawing = null,
       mandala = null,
-      makeup = value;
+      makeup = value,
+      scene = null;
+
+  GalleryItem.scene(SavedScene value)
+    : id = 'scene-${value.id}',
+      savedAt = value.savedAt,
+      drawing = null,
+      mandala = null,
+      makeup = null,
+      scene = value;
 
   final String id;
   final DateTime savedAt;
   final SavedDrawing? drawing;
   final SavedMandala? mandala;
   final SavedMakeupLook? makeup;
+  final SavedScene? scene;
 
   String get title {
     if (drawing != null) return 'Drawing';
     if (mandala != null) return 'Mandala Art';
-    return 'Makeup Look';
+    if (makeup != null) return 'Makeup Look';
+    return scene?.hobby ?? 'Artwork';
   }
 
   Color get accentColor {
     if (drawing != null) return const Color(0xFFF0E8FF);
     if (mandala != null) return const Color(0xFFFFEDE8);
-    return const Color(0xFFE5F4F0);
+    if (makeup != null) return const Color(0xFFE5F4F0);
+    return const Color(0xFFFFF3E0);
   }
 
   IconData get icon {
     if (drawing != null) return Icons.brush_rounded;
     if (mandala != null) return Icons.blur_circular_rounded;
-    return Icons.face_retouching_natural_rounded;
+    if (makeup != null) return Icons.face_retouching_natural_rounded;
+    return Icons.auto_awesome_rounded;
   }
 
   CustomPainter get previewPainter {
     if (drawing != null) return SavedDrawingPainter(drawing!);
     if (mandala != null) return SavedMandalaPainter(mandala!);
     if (makeup != null) return SavedMakeupPainter(makeup!);
+    if (scene != null) return SavedScenePainter(scene!);
     throw StateError('Gallery item has no preview.');
   }
 }
@@ -3956,7 +3913,7 @@ class ArtworkImageExporter {
   }
 }
 
-enum GalleryArtworkType { drawing, mandala, makeup }
+enum GalleryArtworkType { drawing, mandala, makeup, scene }
 
 class PreviousArtworkPanel extends StatefulWidget {
   const PreviousArtworkPanel({
@@ -3993,6 +3950,7 @@ class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
     GalleryArtworkType.drawing => item.drawing != null,
     GalleryArtworkType.mandala => item.mandala != null,
     GalleryArtworkType.makeup => item.makeup != null,
+    GalleryArtworkType.scene => item.scene != null,
   };
 
   @override
@@ -4001,6 +3959,7 @@ class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
       GalleryArtworkType.drawing => 'Past drawings',
       GalleryArtworkType.mandala => 'Past mandalas',
       GalleryArtworkType.makeup => 'Past makeup looks',
+      GalleryArtworkType.scene => 'Past creations',
     };
 
     return Container(
@@ -4177,10 +4136,12 @@ class MyGalleryStore {
     final drawings = await DrawingGalleryStore.load(profileId: profileId);
     final mandalas = await MandalaGalleryStore.load(profileId: profileId);
     final makeupLooks = await MakeupGalleryStore.load(profileId: profileId);
+    final scenes = await SceneGalleryStore.load(profileId: profileId);
     final items = <GalleryItem>[
       for (final drawing in drawings) GalleryItem.drawing(drawing),
       for (final mandala in mandalas) GalleryItem.mandala(mandala),
       for (final look in makeupLooks) GalleryItem.makeup(look),
+      for (final scene in scenes) GalleryItem.scene(scene),
     ];
     items.sort((first, second) => second.savedAt.compareTo(first.savedAt));
     return items;
@@ -4558,16 +4519,8 @@ class SavedGalleryItemTile extends StatelessWidget {
         '${date.hour.toString().padLeft(2, '0')}:'
         '${date.minute.toString().padLeft(2, '0')}';
     final theme = Theme.of(context);
-    final itemColor = item.drawing != null
-        ? const Color(0xFFF0E8FF)
-        : item.mandala != null
-        ? const Color(0xFFFFEDE8)
-        : const Color(0xFFE5F4F0);
-    final itemIcon = item.drawing != null
-        ? Icons.brush_rounded
-        : item.mandala != null
-        ? Icons.blur_circular_rounded
-        : Icons.face_retouching_natural_rounded;
+    final itemColor = item.accentColor;
+    final itemIcon = item.icon;
 
     return InkWell(
       onTap: () => _openArtworkViewer(context, item),
@@ -5069,6 +5022,1582 @@ class InterestQuizFeedbackDialog extends StatelessWidget {
   }
 }
 
+class ScenePlacement {
+  const ScenePlacement({
+    required this.label,
+    required this.colorValue,
+    required this.dx,
+    required this.dy,
+  });
+
+  final String label;
+  final int colorValue;
+  final double dx;
+  final double dy;
+
+  Color get color => Color(colorValue);
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'color': colorValue,
+    'dx': dx,
+    'dy': dy,
+  };
+
+  factory ScenePlacement.fromJson(Map<String, dynamic> data) =>
+      ScenePlacement(
+        label: data['label'] as String,
+        colorValue: data['color'] as int,
+        dx: (data['dx'] as num).toDouble(),
+        dy: (data['dy'] as num).toDouble(),
+      );
+}
+
+class SavedScene {
+  const SavedScene({
+    required this.id,
+    required this.profileId,
+    required this.hobby,
+    required this.savedAt,
+    required this.placements,
+    this.quizAnswers = const [],
+  });
+
+  final String id;
+  final String profileId;
+  final String hobby;
+  final DateTime savedAt;
+  final List<ScenePlacement> placements;
+  final List<String> quizAnswers;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'profileId': profileId,
+    'hobby': hobby,
+    'savedAt': savedAt.toIso8601String(),
+    'placements': [for (final item in placements) item.toJson()],
+    'quizAnswers': quizAnswers,
+  });
+
+  factory SavedScene.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return SavedScene(
+      id: data['id'] as String,
+      profileId: data['profileId'] as String? ?? ProfileStore.defaultProfileId,
+      hobby: data['hobby'] as String,
+      savedAt: DateTime.parse(data['savedAt'] as String),
+      placements: [
+        for (final item in data['placements'] as List<dynamic>)
+          ScenePlacement.fromJson(item as Map<String, dynamic>),
+      ],
+      quizAnswers: (data['quizAnswers'] as List<dynamic>? ?? const [])
+          .cast<String>(),
+    );
+  }
+}
+
+class SceneGalleryStore {
+  const SceneGalleryStore._();
+
+  static const storageKey = 'hobby_hunt.saved_scenes';
+
+  static Future<List<SavedScene>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records
+        .map(SavedScene.fromJson)
+        .where((scene) => scene.profileId == profileId)
+        .toList();
+  }
+
+  static Future<SavedScene> save({
+    required String profileId,
+    required String hobby,
+    required List<ScenePlacement> placements,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final savedAt = DateTime.now();
+    final scene = SavedScene(
+      id: '${savedAt.microsecondsSinceEpoch}-${records.length}',
+      profileId: profileId,
+      hobby: hobby,
+      savedAt: savedAt,
+      placements: List<ScenePlacement>.unmodifiable(placements),
+    );
+    records.add(scene.toJson());
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the save.');
+    }
+    return scene;
+  }
+
+  static Future<SavedScene> saveQuizAnswers({
+    required String profileId,
+    required String sceneId,
+    required List<String> answers,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final index = records.indexWhere((encoded) {
+      final data = jsonDecode(encoded) as Map<String, dynamic>;
+      return data['id'] == sceneId &&
+          (data['profileId'] as String? ?? ProfileStore.defaultProfileId) ==
+              profileId;
+    });
+    if (index < 0) {
+      throw StateError('The saved creation could not be found.');
+    }
+    final original = SavedScene.fromJson(records[index]);
+    final updated = SavedScene(
+      id: original.id,
+      profileId: original.profileId,
+      hobby: original.hobby,
+      savedAt: original.savedAt,
+      placements: original.placements,
+      quizAnswers: answers,
+    );
+    records[index] = updated.toJson();
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the quiz save.');
+    }
+    return updated;
+  }
+}
+
+class ScenePainter extends CustomPainter {
+  const ScenePainter({
+    required this.hobby,
+    required this.placements,
+    this.showGuides = false,
+  });
+
+  final String hobby;
+  final List<ScenePlacement> placements;
+  final bool showGuides;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sky = hobby == 'Garden Creator'
+        ? const Color(0xFFE8F6EE)
+        : hobby == 'Cute Pet Creator'
+        ? const Color(0xFFFFF1F6)
+        : const Color(0xFFFFF7EC);
+    canvas.drawRect(Offset.zero & size, Paint()..color = sky);
+
+    if (hobby == 'Dream Room Designer') {
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height * 0.74, size.width, size.height * 0.26),
+        Paint()..color = const Color(0xFFE7D4BE),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            size.width * 0.1,
+            size.height * 0.14,
+            size.width * 0.28,
+            size.height * 0.28,
+          ),
+          const Radius.circular(12),
+        ),
+        Paint()..color = const Color(0xFFCFE9F5),
+      );
+    } else if (hobby == 'Garden Creator') {
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height * 0.72, size.width, size.height * 0.28),
+        Paint()..color = const Color(0xFFCDE9C5),
+      );
+    } else {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.5, size.height * 0.78),
+          width: size.width * 0.62,
+          height: size.height * 0.22,
+        ),
+        Paint()..color = const Color(0xFFFFE0E9),
+      );
+    }
+
+    if (showGuides) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(18),
+        ),
+        Paint()
+          ..color = const Color(0xFFD8CBE2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+
+    for (final placement in placements) {
+      final center = Offset(
+        placement.dx * size.width,
+        placement.dy * size.height,
+      );
+      final radius = size.shortestSide * 0.075;
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()..color = placement.color,
+      );
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ScenePainter oldDelegate) =>
+      oldDelegate.hobby != hobby ||
+      oldDelegate.showGuides != showGuides ||
+      oldDelegate.placements.length != placements.length;
+}
+
+class SavedScenePainter extends CustomPainter {
+  const SavedScenePainter(this.scene);
+
+  final SavedScene scene;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      ScenePainter(hobby: scene.hobby, placements: scene.placements)
+          .paint(canvas, size);
+
+  @override
+  bool shouldRepaint(covariant SavedScenePainter oldDelegate) =>
+      oldDelegate.scene.id != scene.id;
+}
+
+class HobbyInfo {
+  const HobbyInfo({
+    required this.name,
+    required this.tagline,
+    required this.icon,
+    required this.color,
+    required this.iconColor,
+    required this.actionLabel,
+  });
+
+  final String name;
+  final String tagline;
+  final IconData icon;
+  final Color color;
+  final Color iconColor;
+  final String actionLabel;
+}
+
+class HobbyCatalog {
+  static const all = <HobbyInfo>[
+    HobbyInfo(
+      name: 'Drawing',
+      tagline: 'Sketch, doodle, and see where your ideas go.',
+      icon: Icons.brush_rounded,
+      color: Color(0xFFF0E8FF),
+      iconColor: Color(0xFF7850B4),
+      actionLabel: 'Start drawing',
+    ),
+    HobbyInfo(
+      name: 'Mandala Art',
+      tagline: 'Make calming patterns, one shape at a time.',
+      icon: Icons.blur_circular_rounded,
+      color: Color(0xFFFFEDE8),
+      iconColor: Color(0xFFBD6652),
+      actionLabel: 'Color a mandala',
+    ),
+    HobbyInfo(
+      name: 'Makeup Artist',
+      tagline: 'Play with colors and create a look.',
+      icon: Icons.face_retouching_natural_rounded,
+      color: Color(0xFFE5F4F0),
+      iconColor: Color(0xFF347F6D),
+      actionLabel: 'Try a look',
+    ),
+    HobbyInfo(
+      name: 'Dream Room Designer',
+      tagline: 'Design a cosy room with colours and decorations.',
+      icon: Icons.bed_rounded,
+      color: Color(0xFFFFF3E0),
+      iconColor: Color(0xFFB5733B),
+      actionLabel: 'Design a room',
+    ),
+    HobbyInfo(
+      name: 'Garden Creator',
+      tagline: 'Grow a bright garden with flowers and decor.',
+      icon: Icons.local_florist_rounded,
+      color: Color(0xFFE8F6EE),
+      iconColor: Color(0xFF3E8A5B),
+      actionLabel: 'Create a garden',
+    ),
+    HobbyInfo(
+      name: 'Cute Pet Creator',
+      tagline: 'Make an adorable pet with playful details.',
+      icon: Icons.pets_rounded,
+      color: Color(0xFFFFF1F6),
+      iconColor: Color(0xFFC05E8C),
+      actionLabel: 'Create a pet',
+    ),
+  ];
+
+  static HobbyInfo byName(String name) => all.firstWhere(
+    (hobby) => hobby.name == name,
+    orElse: () => all.first,
+  );
+}
+
+class HobbyQuizAttempt {
+  const HobbyQuizAttempt({
+    required this.id,
+    required this.profileId,
+    required this.hobby,
+    required this.answers,
+    required this.submittedAt,
+  });
+
+  final String id;
+  final String profileId;
+  final String hobby;
+  final List<String> answers;
+  final DateTime submittedAt;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'profileId': profileId,
+    'hobby': hobby,
+    'answers': answers,
+    'submittedAt': submittedAt.toIso8601String(),
+  });
+
+  factory HobbyQuizAttempt.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return HobbyQuizAttempt(
+      id: data['id'] as String,
+      profileId: data['profileId'] as String? ?? ProfileStore.defaultProfileId,
+      hobby: data['hobby'] as String,
+      answers: (data['answers'] as List<dynamic>).cast<String>(),
+      submittedAt: DateTime.parse(data['submittedAt'] as String),
+    );
+  }
+}
+
+class HobbyQuizAttemptStore {
+  const HobbyQuizAttemptStore._();
+
+  static const storageKey = 'hobby_hunt_hobby_quiz_attempts';
+
+  static Future<List<HobbyQuizAttempt>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records
+        .map(HobbyQuizAttempt.fromJson)
+        .where((attempt) => attempt.profileId == profileId)
+        .toList();
+  }
+
+  static Future<HobbyQuizAttempt> save({
+    required String profileId,
+    required String hobby,
+    required List<String> answers,
+  }) async {
+    final attempt = HobbyQuizAttempt(
+      id: '${DateTime.now().microsecondsSinceEpoch}-${hobby.hashCode}',
+      profileId: profileId,
+      hobby: hobby,
+      answers: List<String>.unmodifiable(answers),
+      submittedAt: DateTime.now(),
+    );
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    final saved = await preferences.setStringList(
+      storageKey,
+      [...records, attempt.toJson()],
+    );
+    if (!saved) {
+      throw Exception('Local storage did not confirm the quiz save.');
+    }
+    return attempt;
+  }
+}
+
+class ClassicQuizzes {
+  static const drawing = InterestQuiz(
+    hobby: 'Drawing',
+    icon: Icons.brush_rounded,
+    feedback: 'Your drawing answers are saved! Keep sketching what you love.',
+    questions: [
+      InterestQuizQuestion('Which drawing style do you enjoy most?', [
+        'Cozy doodles',
+        'Realistic sketches',
+        'Bold line art',
+        'Playful cartoons',
+      ]),
+      InterestQuizQuestion('What do you like to draw first?', [
+        'Stars and skies',
+        'Flowers and plants',
+        'Faces and characters',
+        'Homes and places',
+      ]),
+      InterestQuizQuestion('Which colours do you reach for?', [
+        'Soft pastels',
+        'Bright rainbow',
+        'Calm blues',
+        'Warm earth tones',
+      ]),
+      InterestQuizQuestion('Which pencil or tool feels best?', [
+        'Fine pencil',
+        'Soft brush',
+        'Chunky marker',
+        'Gentle eraser',
+      ]),
+      InterestQuizQuestion('Which little details make a drawing special?', [
+        'Sparkles and dots',
+        'Pattern borders',
+        'Soft shading',
+        'Tiny labels',
+      ]),
+      InterestQuizQuestion('How was your drawing experience?', [
+        'So fun and easy',
+        'Calm and focused',
+        'Creative and inspiring',
+        'I want to draw more',
+      ]),
+    ],
+  );
+
+  static const mandala = InterestQuiz(
+    hobby: 'Mandala Art',
+    icon: Icons.blur_circular_rounded,
+    feedback: 'Your mandala answers are saved! Your patterns sound beautiful.',
+    questions: [
+      InterestQuizQuestion('Which mandala design do you love most?', [
+        'Lotus',
+        'Daisy',
+        'Starburst',
+        'Sunflower',
+      ]),
+      InterestQuizQuestion('Which pattern shape feels most relaxing?', [
+        'Soft rounded petals',
+        'Sharp star points',
+        'Layered rings',
+        'Tiny repeated dots',
+      ]),
+      InterestQuizQuestion('Which colour palette calms you?', [
+        'Pink and coral',
+        'Blue and lavender',
+        'Gold and cream',
+        'Green and mint',
+      ]),
+      InterestQuizQuestion('Which centre colour stands out best?', [
+        'Sunny amber',
+        'Rose pink',
+        'Ocean blue',
+        'Leaf green',
+      ]),
+      InterestQuizQuestion('Which decorations would you add?', [
+        'Petite dots',
+        'Gentle outlines',
+        'Bright centre rings',
+        'Soft shimmer accents',
+      ]),
+      InterestQuizQuestion('How was your mandala experience?', [
+        'Very relaxing',
+        'So fun and easy',
+        'Creative and inspiring',
+        'I want to color another',
+      ]),
+    ],
+  );
+
+  static const makeup = InterestQuiz(
+    hobby: 'Makeup Artist',
+    icon: Icons.face_retouching_natural_rounded,
+    feedback: 'Your makeup answers are saved! Your looks sound lovely.',
+    questions: [
+      InterestQuizQuestion('Which makeup look do you prefer?', [
+        'Soft everyday glow',
+        'Bold lipstick look',
+        'Dreamy eyeshadow',
+        'Rosy natural blush',
+      ]),
+      InterestQuizQuestion('Which product do you enjoy first?', [
+        'Lipstick',
+        'Eyeshadow',
+        'Blush',
+        'All three together',
+      ]),
+      InterestQuizQuestion('Which colours make you smile?', [
+        'Rose and peach',
+        'Plum and berry',
+        'Golden and warm',
+        'Soft lavender',
+      ]),
+      InterestQuizQuestion('Which lipstick shade is your favourite?', [
+        'Soft Rose',
+        'Coral Pop',
+        'Plum Velvet',
+        'Berry Shine',
+      ]),
+      InterestQuizQuestion('Which finishing touches do you like?', [
+        'Shimmery eyes',
+        'Rosy cheeks',
+        'Bright lips',
+        'Gentle blending',
+      ]),
+      InterestQuizQuestion('How was your makeup experience?', [
+        'So fun and easy',
+        'Creative and inspiring',
+        'Relaxing',
+        'I want to try another look',
+      ]),
+    ],
+  );
+
+  static const List<InterestQuiz> all = [drawing, mandala, makeup];
+}
+
+class JournalEntry {
+  const JournalEntry({
+    required this.id,
+    required this.profileId,
+    required this.title,
+    required this.note,
+    required this.mood,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String profileId;
+  final String title;
+  final String note;
+  final String mood;
+  final DateTime createdAt;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'profileId': profileId,
+    'title': title,
+    'note': note,
+    'mood': mood,
+    'createdAt': createdAt.toIso8601String(),
+  });
+
+  factory JournalEntry.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return JournalEntry(
+      id: data['id'] as String,
+      profileId: data['profileId'] as String? ?? ProfileStore.defaultProfileId,
+      title: data['title'] as String,
+      note: data['note'] as String,
+      mood: data['mood'] as String? ?? 'Happy',
+      createdAt: DateTime.parse(data['createdAt'] as String),
+    );
+  }
+}
+
+class JournalStore {
+  const JournalStore._();
+
+  static const storageKey = 'hobby_hunt_journal_entries';
+
+  static Future<List<JournalEntry>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    final entries = records
+        .map(JournalEntry.fromJson)
+        .where((entry) => entry.profileId == profileId)
+        .toList();
+    entries.sort((first, second) =>
+        second.createdAt.compareTo(first.createdAt));
+    return entries;
+  }
+
+  static Future<JournalEntry> save({
+    required String profileId,
+    required String title,
+    required String note,
+    required String mood,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final now = DateTime.now();
+    final entry = JournalEntry(
+      id: '${now.microsecondsSinceEpoch}-${records.length}',
+      profileId: profileId,
+      title: title.trim(),
+      note: note.trim(),
+      mood: mood,
+      createdAt: now,
+    );
+    final saved = await preferences.setStringList(
+      storageKey,
+      [...records, entry.toJson()],
+    );
+    if (!saved) {
+      throw Exception('Local storage did not confirm the journal save.');
+    }
+    return entry;
+  }
+}
+
+Future<void> openHobbyQuiz(
+  BuildContext context, {
+  required UserProfile profile,
+  required InterestQuiz quiz,
+  String? sceneId,
+}) async {
+  final answers = await showDialog<List<String>>(
+    context: context,
+    builder: (context) => InterestQuizDialog(quiz: quiz),
+  );
+  if (answers == null || !context.mounted) return;
+  try {
+    if (ClassicQuizzes.all.any((item) => item.hobby == quiz.hobby)) {
+      await HobbyQuizAttemptStore.save(
+        profileId: profile.id,
+        hobby: quiz.hobby,
+        answers: answers,
+      );
+    } else {
+      await InterestQuizStore.save(
+        profileId: profile.id,
+        hobby: quiz.hobby,
+        answers: answers,
+      );
+    }
+    if (sceneId != null) {
+      await SceneGalleryStore.saveQuizAnswers(
+        profileId: profile.id,
+        sceneId: sceneId,
+        answers: answers,
+      );
+    }
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => InterestQuizFeedbackDialog(
+        quiz: quiz,
+        answers: answers,
+      ),
+    );
+  } on Exception catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not save quiz answers: $error')),
+    );
+  }
+}
+
+const sceneDecorations = <String, List<String>>{
+  'Dream Room Designer': [
+    'Cushion',
+    'Lamp',
+    'Plant',
+    'Poster',
+    'Rug',
+    'String light',
+  ],
+  'Garden Creator': [
+    'Flower',
+    'Bush',
+    'Fountain',
+    'Birdhouse',
+    'Lantern',
+    'Path stone',
+  ],
+  'Cute Pet Creator': [
+    'Toy',
+    'Bow',
+    'Bed',
+    'Treat',
+    'Ball',
+    'Star',
+  ],
+};
+
+const scenePalette = <String, Color>{
+  'Rose': Color(0xFFE58AA6),
+  'Lavender': Color(0xFFB39DDB),
+  'Sky': Color(0xFF8CC7EA),
+  'Mint': Color(0xFF8FD4B3),
+  'Sunny': Color(0xFFF4C95D),
+  'Peach': Color(0xFFF3A97C),
+  'Cream': Color(0xFFF3E5C8),
+  'Cocoa': Color(0xFFA57A5B),
+};
+
+class SceneCreatorPage extends StatefulWidget {
+  const SceneCreatorPage({
+    required this.profile,
+    required this.hobby,
+    super.key,
+  });
+
+  final UserProfile profile;
+  final String hobby;
+
+  @override
+  State<SceneCreatorPage> createState() => _SceneCreatorPageState();
+}
+
+class _SceneCreatorPageState extends State<SceneCreatorPage> {
+  List<ScenePlacement> _placements = const [];
+  String? _selectedDecoration;
+  String _selectedColorName = 'Rose';
+  bool _isSaving = false;
+
+  List<String> get _decorations =>
+      sceneDecorations[widget.hobby] ?? sceneDecorations.values.first;
+
+  String get _shortLabel => widget.hobby == 'Dream Room Designer'
+      ? 'room'
+      : widget.hobby == 'Garden Creator'
+      ? 'garden'
+      : 'pet';
+
+  InterestQuiz get _quiz => InterestQuizzes.all.firstWhere(
+    (quiz) => quiz.hobby == widget.hobby,
+    orElse: () => InterestQuizzes.dreamRoom,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDecoration = _decorations.first;
+  }
+
+  void _startNew() {
+    setState(() => _placements = const []);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Started a new $_shortLabel. Saved ${_shortLabel}s stay in My Gallery.',
+        ),
+      ),
+    );
+  }
+
+  void _place(Offset localPosition, Size size) {
+    final decoration = _selectedDecoration ?? _decorations.first;
+    setState(() {
+      _placements = [
+        ..._placements,
+        ScenePlacement(
+          label: decoration,
+          colorValue: scenePalette[_selectedColorName]!.toARGB32(),
+          dx: (localPosition.dx / size.width).clamp(0.05, 0.95),
+          dy: (localPosition.dy / size.height).clamp(0.05, 0.95),
+        ),
+      ];
+    });
+  }
+
+  Future<void> _save() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final scene = await SceneGalleryStore.save(
+        profileId: widget.profile.id,
+        hobby: widget.hobby,
+        placements: _placements,
+      );
+      if (!mounted) return;
+      await openHobbyQuiz(
+        context,
+        profile: widget.profile,
+        quiz: _quiz,
+        sceneId: scene.id,
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save $_shortLabel: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(widget.hobby),
+        actions: [
+          IconButton(
+            tooltip: 'My Gallery',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) =>
+                    MyGalleryPage(profile: widget.profile),
+              ),
+            ),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Choose a decoration and colour, then tap the canvas to '
+                    'place it. Save your $_shortLabel, then complete the quiz.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final option in _decorations)
+                        ChoiceChip(
+                          label: Text(option),
+                          selected: _selectedDecoration == option,
+                          onSelected: (_) => setState(
+                            () => _selectedDecoration = option,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final entry in scenePalette.entries)
+                        Tooltip(
+                          message: entry.key,
+                          child: ChoiceChip(
+                            label: Text(entry.key),
+                            selected: _selectedColorName == entry.key,
+                            onSelected: (_) => setState(
+                              () => _selectedColorName = entry.key,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 820;
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: wide ? 3 : 1,
+                            child: GestureDetector(
+                              onTapUp: (details) {
+                                final box = context.findRenderObject() as RenderBox?;
+                                if (box != null) {
+                                  _place(details.localPosition, box.size);
+                                }
+                              },
+                              child: Container(
+                                key: const ValueKey('scene-canvas'),
+                                height: wide ? 420 : 320,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: CustomPaint(
+                                    painter: ScenePainter(
+                                      hobby: widget.hobby,
+                                      placements: _placements,
+                                      showGuides: true,
+                                    ),
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (wide) ...[
+                            const SizedBox(width: 14),
+                            SizedBox(
+                              width: 220,
+                              height: 420,
+                              child: PreviousArtworkPanel(
+                                profileId: widget.profile.id,
+                                type: GalleryArtworkType.scene,
+                                horizontal: false,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _startNew,
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text('Start new $_shortLabel'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: _isSaving || _placements.isEmpty
+                            ? null
+                            : _save,
+                        icon: const Icon(Icons.save_rounded),
+                        label: Text('Save $_shortLabel'),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: () => openHobbyQuiz(
+                          context,
+                          profile: widget.profile,
+                          quiz: _quiz,
+                        ),
+                        child: Text('Take $_shortLabel quiz'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${_placements.length} decoration${_placements.length == 1 ? '' : 's'} placed',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class JournalPage extends StatefulWidget {
+  const JournalPage({required this.profile, super.key});
+
+  final UserProfile profile;
+
+  @override
+  State<JournalPage> createState() => _JournalPageState();
+}
+
+class _JournalPageState extends State<JournalPage> {
+  final _titleController = TextEditingController();
+  final _noteController = TextEditingController();
+  String _mood = 'Happy';
+  late Future<List<JournalEntry>> _entries;
+
+  static const moods = ['Happy', 'Calm', 'Normal', 'Bored', 'Tired'];
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    setState(() {
+      _entries = JournalStore.load(profileId: widget.profile.id);
+    });
+  }
+
+  Future<void> _saveEntry() async {
+    if (_noteController.text.trim().isEmpty) return;
+    try {
+      await JournalStore.save(
+        profileId: widget.profile.id,
+        title: _titleController.text.trim().isEmpty
+            ? 'My creativity note'
+            : _titleController.text.trim(),
+        note: _noteController.text,
+        mood: _mood,
+      );
+      if (!mounted) return;
+      _titleController.clear();
+      _noteController.clear();
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Journal entry saved safely.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save journal entry: $error')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Journal'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh journal',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: FutureBuilder<List<JournalEntry>>(
+              future: _entries,
+              builder: (context, snapshot) {
+                final entries = snapshot.data ?? const <JournalEntry>[];
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Card(
+                      key: const ValueKey('journal-entry-card'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Write a new entry',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              key: const ValueKey('journal-title'),
+                              controller: _titleController,
+                              decoration: const InputDecoration(
+                                labelText: 'Title',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              key: const ValueKey('journal-note'),
+                              controller: _noteController,
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'What did you make or feel?',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                for (final mood in moods)
+                                  ChoiceChip(
+                                    label: Text(mood),
+                                    selected: _mood == mood,
+                                    onSelected: (_) =>
+                                        setState(() => _mood = mood),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              key: const ValueKey('journal-save-button'),
+                              onPressed: _saveEntry,
+                              icon: const Icon(Icons.save_rounded),
+                              label: const Text('Save entry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Your journal (${entries.length})',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final entry in entries)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          key: ValueKey('journal-entry-${entry.id}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        entry.title,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                    Chip(label: Text(entry.mood)),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(entry.note),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${entry.createdAt.year}-'
+                                  '${entry.createdAt.month.toString().padLeft(2, '0')}-'
+                                  '${entry.createdAt.day.toString().padLeft(2, '0')}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HobbiesPage extends StatelessWidget {
+  const HobbiesPage({required this.profile, super.key});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final cardWidth = width >= 980
+        ? 300.0
+        : width >= 680
+        ? (width - 72) / 2
+        : width - 40;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Hobbies'),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pick a hobby to create, save, quiz, and track progress.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      for (final hobby in HobbyCatalog.all)
+                        SizedBox(
+                          width: cardWidth,
+                          child: HobbyActivityCard(
+                            title: hobby.name,
+                            subtitle: hobby.tagline,
+                            icon: hobby.icon,
+                            color: hobby.color,
+                            iconColor: hobby.iconColor,
+                            actionLabel: 'Explore hobby',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (context) => HobbyDetailPage(
+                                  profile: profile,
+                                  hobby: hobby,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HobbyDetailPage extends StatelessWidget {
+  const HobbyDetailPage({
+    required this.profile,
+    required this.hobby,
+    super.key,
+  });
+
+  final UserProfile profile;
+  final HobbyInfo hobby;
+
+  Future<void> _startActivity(BuildContext context) async {
+    if (hobby.name == 'Drawing' ||
+        hobby.name == 'Mandala Art' ||
+        hobby.name == 'Makeup Artist') {
+      final moodSession = await _startMoodSession(
+        context,
+        profile: profile,
+        activity: hobby.name,
+      );
+      if (moodSession == null || !context.mounted) return;
+      final Widget page = switch (hobby.name) {
+        'Drawing' => DrawingStudioPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+        'Mandala Art' => MandalaArtPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+        _ => MakeupArtistPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+      };
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (context) => page),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            SceneCreatorPage(profile: profile, hobby: hobby.name),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quiz = HobbyQuizzes.byHobby(hobby.name);
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(hobby.name),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Container(
+                  key: const ValueKey('hobby-detail-card'),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: hobby.color,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(hobby.icon, size: 42, color: hobby.iconColor),
+                      const SizedBox(height: 12),
+                      Text(
+                        hobby.name,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(hobby.tagline),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  key: const ValueKey('hobby-start-activity'),
+                  onPressed: () => _startActivity(context),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  label: const Text('Start new activity'),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('hobby-detail-quiz'),
+                  onPressed: () => openHobbyQuiz(
+                    context,
+                    profile: profile,
+                    quiz: quiz,
+                  ),
+                  icon: const Icon(Icons.quiz_rounded),
+                  label: Text('Take ${hobby.name} quiz'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('hobby-detail-gallery'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) =>
+                          MyGalleryPage(profile: profile),
+                    ),
+                  ),
+                  icon: const Icon(Icons.collections_bookmark_outlined),
+                  label: const Text('View in My Gallery'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('hobby-detail-progress'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => ProgressPage(profile: profile),
+                    ),
+                  ),
+                  icon: const Icon(Icons.bar_chart_rounded),
+                  label: const Text('See my progress'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HobbyQuizzes {
+  static const List<InterestQuiz> all = [
+    ...ClassicQuizzes.all,
+    ...InterestQuizzes.all,
+  ];
+
+  static InterestQuiz byHobby(String hobby) => all.firstWhere(
+    (quiz) => quiz.hobby == hobby,
+    orElse: () => all.first,
+  );
+}
+
+class QuizPage extends StatefulWidget {
+  const QuizPage({required this.profile, super.key});
+
+  final UserProfile profile;
+
+  @override
+  State<QuizPage> createState() => _QuizPageState();
+}
+
+class _QuizPageState extends State<QuizPage> {
+  void _reload() => setState(() {});
+
+  Future<void> _takeQuiz(InterestQuiz quiz) async {
+    await openHobbyQuiz(context, profile: widget.profile, quiz: quiz);
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Quiz'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh quizzes',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: FutureBuilder<void>(
+              future: Future.wait([
+                InterestQuizStore.load(profileId: widget.profile.id),
+                HobbyQuizAttemptStore.load(profileId: widget.profile.id),
+              ]),
+              builder: (context, snapshot) {
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Container(
+                      key: const ValueKey('quiz-section'),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.quiz_rounded,
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Quiz',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Separate 6-question quizzes for all six hobbies: '
+                            'favourite designs, colours, decorations, and experience.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 12),
+                          FutureBuilder<List<InterestQuizAnswer>>(
+                            future: InterestQuizStore.load(
+                              profileId: widget.profile.id,
+                            ),
+                            builder: (context, interestSnapshot) {
+                              return FutureBuilder<List<HobbyQuizAttempt>>(
+                                future: HobbyQuizAttemptStore.load(
+                                  profileId: widget.profile.id,
+                                ),
+                                builder: (context, classicSnapshot) {
+                                  final savedHobbies = <String>{
+                                    for (final answer
+                                        in interestSnapshot.data ??
+                                            const <InterestQuizAnswer>[])
+                                      answer.hobby,
+                                    for (final attempt
+                                        in classicSnapshot.data ??
+                                            const <HobbyQuizAttempt>[])
+                                      attempt.hobby,
+                                  };
+                                  return Column(
+                                    children: [
+                                      for (final quiz in HobbyQuizzes.all)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 10,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                quiz.icon,
+                                                size: 20,
+                                                color: colorScheme.primary,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(quiz.hobby),
+                                                    if (savedHobbies
+                                                        .contains(quiz.hobby))
+                                                      Text(
+                                                        'Saved your 6 answers',
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .bodySmall
+                                                            ?.copyWith(
+                                                              color: colorScheme
+                                                                  .primary,
+                                                            ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                              FilledButton.tonal(
+                                                key: ValueKey(
+                                                  'interest-quiz-${quiz.hobby}',
+                                                ),
+                                                onPressed: () =>
+                                                    _takeQuiz(quiz),
+                                                child: const Text('Take quiz'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class HobbyProgress {
   const HobbyProgress({
     required this.name,
@@ -5084,15 +6613,22 @@ class HobbyProgress {
 
   String get latestQuiz =>
       quizResults.isEmpty ? 'No quiz result yet' : quizResults.first;
+
+  int get attendedQuizzes => quizResults.length;
+
+  bool get isCompleted => savedArtworks > 0 && quizResults.isNotEmpty;
 }
 
 class ProgressStore {
   const ProgressStore._();
 
-  static const hobbies = ['Drawing', 'Mandala Art', 'Makeup Artist'];
+  static final hobbies = HobbyCatalog.all.map((hobby) => hobby.name).toList();
 
   static Future<List<HobbyProgress>> load(String profileId) async {
     final items = await MyGalleryStore.load(profileId: profileId);
+    final interestAnswers = await InterestQuizStore.load(profileId: profileId);
+    final quizAttempts =
+        await HobbyQuizAttemptStore.load(profileId: profileId);
     final preferences = await SharedPreferences.getInstance();
     final records =
         preferences.getStringList(MoodTrackerStore.storageKey) ??
@@ -5111,6 +6647,8 @@ class ProgressStore {
           hobby,
           items: items,
           completedSessions: completedSessions,
+          interestAnswers: interestAnswers,
+          quizAttempts: quizAttempts,
         ),
     ];
   }
@@ -5119,6 +6657,8 @@ class ProgressStore {
     String hobby, {
     required List<GalleryItem> items,
     required List<MoodSession> completedSessions,
+    required List<InterestQuizAnswer> interestAnswers,
+    required List<HobbyQuizAttempt> quizAttempts,
   }) {
     int savedArtworks = 0;
     final quizResults = <String>[];
@@ -5154,7 +6694,31 @@ class ProgressStore {
               '${look.enjoyment ?? 'not recorded'}; ease ${look.ease ?? 'not recorded'}',
             );
           }
+        default:
+          final scene = item.scene;
+          if (scene == null || scene.hobby != hobby) continue;
+          savedArtworks++;
+          if (scene.quizAnswers.length >= 2) {
+            quizResults.add(
+              'Quiz: ${scene.quizAnswers.first}; ${scene.quizAnswers.last}',
+            );
+          }
       }
+    }
+
+    for (final answer in interestAnswers.where(
+      (entry) => entry.hobby == hobby && entry.answers.length >= 2,
+    )) {
+      quizResults.add(
+        'Quiz: ${answer.answers.first}; ${answer.answers.last}',
+      );
+    }
+    for (final attempt in quizAttempts.where(
+      (entry) => entry.hobby == hobby && entry.answers.length >= 2,
+    )) {
+      quizResults.add(
+        'Quiz: ${attempt.answers.first}; ${attempt.answers.last}',
+      );
     }
 
     final sessionCount = completedSessions
@@ -5276,16 +6840,33 @@ class _ProgressPageState extends State<ProgressPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  entry.name,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        entry.name,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                    Chip(
+                                      label: Text(
+                                        entry.isCompleted
+                                            ? 'Completed'
+                                            : 'In progress',
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   'Completed: ${entry.completedActivities} · '
                                   'Saved artworks: ${entry.savedArtworks} · '
-                                  'Quiz results: ${entry.quizResults.length}',
+                                  'Attended quizzes: ${entry.attendedQuizzes}',
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
