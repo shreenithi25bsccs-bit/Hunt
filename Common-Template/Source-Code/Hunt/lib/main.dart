@@ -25,6 +25,219 @@ Widget _withCtrlSSave({required Widget child, required VoidCallback onSave}) {
   );
 }
 
+class DailyDrawingTheme {
+  const DailyDrawingTheme(this.name, this.prompt, this.palette);
+
+  final String name;
+  final String prompt;
+  final List<DrawingColor> palette;
+}
+
+class DailyMakeupLook {
+  const DailyMakeupLook(this.name, this.colors);
+
+  final String name;
+  final Map<MakeupProduct, Color> colors;
+}
+
+class DailyChallenge {
+  const DailyChallenge({
+    required this.dateKey,
+    required this.drawing,
+    required this.mandala,
+    required this.makeup,
+  });
+
+  final String dateKey;
+  final DailyDrawingTheme drawing;
+  final MandalaDesign mandala;
+  final DailyMakeupLook makeup;
+
+  static final _epoch = DateTime(2026, 12, 29);
+
+  static const drawingThemes = <DailyDrawingTheme>[
+    DailyDrawingTheme('Violet Sketchbook', 'Draw a cozy starry night sky.', [
+      DrawingColor('Violet', Color(0xFF7850B4)),
+      DrawingColor('Coral', Color(0xFFE97867)),
+      DrawingColor('Blue', Color(0xFF4A83C5)),
+      DrawingColor('Green', Color(0xFF4D9A78)),
+      DrawingColor('Sunshine', Color(0xFFE5AF3B)),
+      DrawingColor('Ink', Color(0xFF34303A)),
+    ]),
+    DailyDrawingTheme('Sunny Garden', 'Sketch your favorite flowers in bloom.', [
+      DrawingColor('Marigold', Color(0xFFE8A33D)),
+      DrawingColor('Leaf', Color(0xFF4F9D69)),
+      DrawingColor('Petal', Color(0xFFE27A9B)),
+      DrawingColor('Sky', Color(0xFF6DB6E0)),
+      DrawingColor('Sand', Color(0xFFD9B98C)),
+      DrawingColor('Bark', Color(0xFF6B4E3D)),
+    ]),
+    DailyDrawingTheme('Ocean Breeze', 'Imagine a calm day by the sea.', [
+      DrawingColor('Lagoon', Color(0xFF2FA4B8)),
+      DrawingColor('Foam', Color(0xFFDDEFF2)),
+      DrawingColor('Navy', Color(0xFF2C4B7A)),
+      DrawingColor('Seafoam', Color(0xFF88C9B8)),
+      DrawingColor('Shell', Color(0xFFF0C7B5)),
+      DrawingColor('Pebble', Color(0xFF6E7885)),
+    ]),
+    DailyDrawingTheme('Cozy Autumn', 'Draw a warm afternoon in the park.', [
+      DrawingColor('Amber', Color(0xFFE39B3A)),
+      DrawingColor('Rust', Color(0xFFC65B3C)),
+      DrawingColor('Olive', Color(0xFF7B8C4B)),
+      DrawingColor('Cream', Color(0xFFF1E4C8)),
+      DrawingColor('Chestnut', Color(0xFF8B5A3C)),
+      DrawingColor('Berry', Color(0xFF9E3B62)),
+    ]),
+    DailyDrawingTheme('Candy Pastels', 'Create something sweet and playful.', [
+      DrawingColor('Mint', Color(0xFF8CD9BE)),
+      DrawingColor('Lilac', Color(0xFFB8A0E0)),
+      DrawingColor('Blush', Color(0xFFF0AEBE)),
+      DrawingColor('Butter', Color(0xFFF5DA87)),
+      DrawingColor('SkyBlue', Color(0xFFA3CFF2)),
+      DrawingColor('Cocoa', Color(0xFF8A6559)),
+    ]),
+    DailyDrawingTheme('Night Lights', 'Paint a glowing city or fireworks.', [
+      DrawingColor('Midnight', Color(0xFF2A2850)),
+      DrawingColor('NeonPink', Color(0xFFF25C9B)),
+      DrawingColor('Starlight', Color(0xFFF7E38C)),
+      DrawingColor('Aurora', Color(0xFF55D6B5)),
+      DrawingColor('Moon', Color(0xFFF4F1E6)),
+      DrawingColor('Charcoal', Color(0xFF3D3A46)),
+    ]),
+    DailyDrawingTheme('Forest Trail', 'Sketch trees, leaves, and little trails.', [
+      DrawingColor('Pine', Color(0xFF2E6A55)),
+      DrawingColor('Moss', Color(0xFF7FA35A)),
+      DrawingColor('Fern', Color(0xFF4D9A78)),
+      DrawingColor('Sunbeam', Color(0xFFEBC76A)),
+      DrawingColor('Clay', Color(0xFFB67152)),
+      DrawingColor('Slate', Color(0xFF5C6670)),
+    ]),
+  ];
+
+  static const mandalaDesigns = <MandalaDesign>[
+    MandalaDesign('Lotus', [8, 12, 16]),
+    MandalaDesign('Daisy', [6, 10, 14]),
+    MandalaDesign('Starburst', [10, 14, 20]),
+    MandalaDesign('Sun Wheel', [12, 16, 24]),
+    MandalaDesign('Crystal Bloom', [7, 11, 15]),
+    MandalaDesign('Butterfly Wings', [6, 12, 18]),
+    MandalaDesign('Moon Spiral', [9, 15, 21]),
+  ];
+
+  static const makeupLooks = <DailyMakeupLook>[
+    DailyMakeupLook('Soft Rose', {
+      MakeupProduct.lipstick: Color(0xFFD66C83),
+      MakeupProduct.eyeshadow: Color(0xFF9A83C7),
+      MakeupProduct.blush: Color(0xFFE9A18B),
+    }),
+    DailyMakeupLook('Sunset Glow', {
+      MakeupProduct.lipstick: Color(0xFFE78369),
+      MakeupProduct.eyeshadow: Color(0xFFD9A842),
+      MakeupProduct.blush: Color(0xFFE9A18B),
+    }),
+    DailyMakeupLook('Berry Bold', {
+      MakeupProduct.lipstick: Color(0xFFB63F68),
+      MakeupProduct.eyeshadow: Color(0xFF895A9C),
+      MakeupProduct.blush: Color(0xFFD66C83),
+    }),
+    DailyMakeupLook('Golden Hour', {
+      MakeupProduct.lipstick: Color(0xFFE9A18B),
+      MakeupProduct.eyeshadow: Color(0xFFD9A842),
+      MakeupProduct.blush: Color(0xFFE78369),
+    }),
+    DailyMakeupLook('Lavender Dream', {
+      MakeupProduct.lipstick: Color(0xFF895A9C),
+      MakeupProduct.eyeshadow: Color(0xFF9A83C7),
+      MakeupProduct.blush: Color(0xFFD66C83),
+    }),
+    DailyMakeupLook('Cocoa Chic', {
+      MakeupProduct.lipstick: Color(0xFF8A6559),
+      MakeupProduct.eyeshadow: Color(0xFFD9A842),
+      MakeupProduct.blush: Color(0xFFE9A18B),
+    }),
+    DailyMakeupLook('Coral Crush', {
+      MakeupProduct.lipstick: Color(0xFFE78369),
+      MakeupProduct.eyeshadow: Color(0xFFB63F68),
+      MakeupProduct.blush: Color(0xFFE9A18B),
+    }),
+  ];
+
+  static int _wrap(int value, int length) => ((value % length) + length) % length;
+
+  static String dateKeyFor(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  static DailyChallenge forDate(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final epoch = DateTime(_epoch.year, _epoch.month, _epoch.day);
+    final index = day.difference(epoch).inDays;
+    return DailyChallenge(
+      dateKey: dateKeyFor(date),
+      drawing: drawingThemes[_wrap(index, drawingThemes.length)],
+      mandala: mandalaDesigns[_wrap(index, mandalaDesigns.length)],
+      makeup: makeupLooks[_wrap(index, makeupLooks.length)],
+    );
+  }
+
+  static DailyChallenge today() => forDate(DateTime.now());
+}
+
+class DailyChallengeBanner extends StatelessWidget {
+  const DailyChallengeBanner({
+    required this.label,
+    required this.detail,
+    super.key,
+  });
+
+  final String label;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('daily-challenge-banner'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.calendar_today_rounded,
+              size: 18, color: colorScheme.onPrimaryContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
+                ),
+                Text(
+                  detail,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onPrimaryContainer,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class HobbyHuntApp extends StatelessWidget {
   const HobbyHuntApp({super.key});
 
@@ -633,6 +846,71 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
     );
   }
 
+  Widget _buildDailyChallengeCard(
+    BuildContext context,
+    DailyChallenge challenge,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('daily-challenge-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded,
+                  size: 20, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                'Daily Challenge',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onPrimaryContainer,
+                    ),
+              ),
+              const Spacer(),
+              Text(
+                challenge.dateKey,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onPrimaryContainer,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Drawing: ${challenge.drawing.name} — ${challenge.drawing.prompt}',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Mandala: ${challenge.mandala.name}',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Makeup: ${challenge.makeup.name}',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'New designs every day. Yesterday’s saved artwork stays in My Gallery.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHome(BuildContext context, ProfileSession session) {
     final width = MediaQuery.sizeOf(context).width;
     final cardWidth = width >= 980
@@ -710,6 +988,16 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                         icon: const Icon(Icons.person_add_alt_1_rounded),
                       ),
                       IconButton(
+                        tooltip: 'Progress',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) =>
+                                ProgressPage(profile: session.activeProfile),
+                          ),
+                        ),
+                        icon: const Icon(Icons.bar_chart_rounded),
+                      ),
+                      IconButton(
                         tooltip: 'My Gallery',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -734,6 +1022,8 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 24),
+                  _buildDailyChallengeCard(context, DailyChallenge.today()),
                   const SizedBox(height: 28),
                   Text(
                     'Choose an activity',
@@ -909,19 +1199,13 @@ class DrawingStudioPage extends StatefulWidget {
 }
 
 class _DrawingStudioPageState extends State<DrawingStudioPage> {
-  static const _colors = <DrawingColor>[
-    DrawingColor('Violet', Color(0xFF7850B4)),
-    DrawingColor('Coral', Color(0xFFE97867)),
-    DrawingColor('Blue', Color(0xFF4A83C5)),
-    DrawingColor('Green', Color(0xFF4D9A78)),
-    DrawingColor('Sunshine', Color(0xFFE5AF3B)),
-    DrawingColor('Ink', Color(0xFF34303A)),
-  ];
+  late final DailyChallenge _dailyChallenge = DailyChallenge.today();
+  late final List<DrawingColor> _colors = _dailyChallenge.drawing.palette;
 
   final List<DrawingStroke> _strokes = [];
   final GlobalKey _canvasBoundaryKey = GlobalKey();
   final GlobalKey<PreviousArtworkPanelState> _previousArtworkKey = GlobalKey();
-  Color _selectedColor = _colors.first.color;
+  late Color _selectedColor = _colors.first.color;
   double _brushSize = 6;
   bool _isErasing = false;
   bool _isSaving = false;
@@ -1299,52 +1583,64 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth >= 760) {
-                  return Row(
-                    children: [
-                      Expanded(child: _buildCanvas()),
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 300,
-                        child: Column(
+            child: Column(
+              children: [
+                DailyChallengeBanner(
+                  label: 'Today’s drawing: ${_dailyChallenge.drawing.name}',
+                  detail: _dailyChallenge.drawing.prompt,
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 760) {
+                        return Row(
                           children: [
-                            Expanded(flex: 3, child: _buildControls(context)),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 1,
-                              child: PreviousArtworkPanel(
-                                key: _previousArtworkKey,
-                                profileId: widget.profile.id,
-                                type: GalleryArtworkType.drawing,
-                                horizontal: false,
+                            Expanded(child: _buildCanvas()),
+                            const SizedBox(width: 16),
+                            SizedBox(
+                              width: 300,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                      flex: 3,
+                                      child: _buildControls(context)),
+                                  const SizedBox(height: 12),
+                                  Expanded(
+                                    flex: 1,
+                                    child: PreviousArtworkPanel(
+                                      key: _previousArtworkKey,
+                                      profileId: widget.profile.id,
+                                      type: GalleryArtworkType.drawing,
+                                      horizontal: false,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                return Column(
-                  children: [
-                    Expanded(child: _buildCanvas()),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 96,
-                      child: PreviousArtworkPanel(
-                        key: _previousArtworkKey,
-                        profileId: widget.profile.id,
-                        type: GalleryArtworkType.drawing,
-                        horizontal: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(height: 218, child: _buildControls(context)),
-                  ],
-                );
-              },
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Expanded(child: _buildCanvas()),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 96,
+                            child: PreviousArtworkPanel(
+                              key: _previousArtworkKey,
+                              profileId: widget.profile.id,
+                              type: GalleryArtworkType.drawing,
+                              horizontal: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(height: 218, child: _buildControls(context)),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1430,11 +1726,8 @@ class MandalaArtPage extends StatefulWidget {
 }
 
 class _MandalaArtPageState extends State<MandalaArtPage> {
-  static const _designs = <MandalaDesign>[
-    MandalaDesign('Lotus', [8, 12, 16]),
-    MandalaDesign('Daisy', [6, 10, 14]),
-    MandalaDesign('Starburst', [10, 14, 20]),
-  ];
+  static const _designs = DailyChallenge.mandalaDesigns;
+  late final DailyChallenge _dailyChallenge = DailyChallenge.today();
 
   static const _palette = <DrawingColor>[
     DrawingColor('Violet', Color(0xFF7850B4)),
@@ -1455,7 +1748,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   @override
   void initState() {
     super.initState();
-    _design = widget.initialDesign ?? _designs.first;
+    _design = widget.initialDesign ?? _dailyChallenge.mandala;
     _coloredPetals = _emptyColoring(_design);
   }
 
@@ -1793,52 +2086,64 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth >= 760) {
-                  return Row(
-                    children: [
-                      Expanded(child: _buildCanvas()),
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 300,
-                        child: Column(
+            child: Column(
+              children: [
+                DailyChallengeBanner(
+                  label: 'Today’s mandala: ${_dailyChallenge.mandala.name}',
+                  detail: 'A new pattern each day. Your saved mandalas stay safe.',
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 760) {
+                        return Row(
                           children: [
-                            Expanded(flex: 3, child: _buildControls(context)),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 1,
-                              child: PreviousArtworkPanel(
-                                key: _previousArtworkKey,
-                                profileId: widget.profile.id,
-                                type: GalleryArtworkType.mandala,
-                                horizontal: false,
+                            Expanded(child: _buildCanvas()),
+                            const SizedBox(width: 16),
+                            SizedBox(
+                              width: 300,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                      flex: 3,
+                                      child: _buildControls(context)),
+                                  const SizedBox(height: 12),
+                                  Expanded(
+                                    flex: 1,
+                                    child: PreviousArtworkPanel(
+                                      key: _previousArtworkKey,
+                                      profileId: widget.profile.id,
+                                      type: GalleryArtworkType.mandala,
+                                      horizontal: false,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                return Column(
-                  children: [
-                    Expanded(child: _buildCanvas()),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 96,
-                      child: PreviousArtworkPanel(
-                        key: _previousArtworkKey,
-                        profileId: widget.profile.id,
-                        type: GalleryArtworkType.mandala,
-                        horizontal: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(height: 230, child: _buildControls(context)),
-                  ],
-                );
-              },
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Expanded(child: _buildCanvas()),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 96,
+                            child: PreviousArtworkPanel(
+                              key: _previousArtworkKey,
+                              profileId: widget.profile.id,
+                              type: GalleryArtworkType.mandala,
+                              horizontal: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(height: 230, child: _buildControls(context)),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1954,11 +2259,8 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
     MakeupShade('Cocoa', Color(0xFF8A6559)),
   ];
 
-  static const _defaultColors = <MakeupProduct, Color>{
-    MakeupProduct.lipstick: Color(0xFFD66C83),
-    MakeupProduct.eyeshadow: Color(0xFF9A83C7),
-    MakeupProduct.blush: Color(0xFFE9A18B),
-  };
+  late final DailyChallenge _dailyChallenge = DailyChallenge.today();
+  Map<MakeupProduct, Color> get _defaultColors => _dailyChallenge.makeup.colors;
 
   MakeupProduct _selectedProduct = _products.first;
   late Map<MakeupProduct, Color> _productColors;
@@ -2255,52 +2557,64 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth >= 760) {
-                  return Row(
-                    children: [
-                      Expanded(child: _buildFace()),
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 300,
-                        child: Column(
+            child: Column(
+              children: [
+                DailyChallengeBanner(
+                  label: 'Today’s look: ${_dailyChallenge.makeup.name}',
+                  detail: 'A fresh look each day. Past looks stay in My Gallery.',
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 760) {
+                        return Row(
                           children: [
-                            Expanded(flex: 3, child: _buildControls(context)),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 1,
-                              child: PreviousArtworkPanel(
-                                key: _previousArtworkKey,
-                                profileId: widget.profile.id,
-                                type: GalleryArtworkType.makeup,
-                                horizontal: false,
+                            Expanded(child: _buildFace()),
+                            const SizedBox(width: 16),
+                            SizedBox(
+                              width: 300,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                      flex: 3,
+                                      child: _buildControls(context)),
+                                  const SizedBox(height: 12),
+                                  Expanded(
+                                    flex: 1,
+                                    child: PreviousArtworkPanel(
+                                      key: _previousArtworkKey,
+                                      profileId: widget.profile.id,
+                                      type: GalleryArtworkType.makeup,
+                                      horizontal: false,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                return Column(
-                  children: [
-                    Expanded(child: _buildFace()),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 96,
-                      child: PreviousArtworkPanel(
-                        key: _previousArtworkKey,
-                        profileId: widget.profile.id,
-                        type: GalleryArtworkType.makeup,
-                        horizontal: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(height: 230, child: _buildControls(context)),
-                  ],
-                );
-              },
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Expanded(child: _buildFace()),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 96,
+                            child: PreviousArtworkPanel(
+                              key: _previousArtworkKey,
+                              profileId: widget.profile.id,
+                              type: GalleryArtworkType.makeup,
+                              horizontal: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(height: 230, child: _buildControls(context)),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -4126,4 +4440,243 @@ class SavedMakeupPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant SavedMakeupPainter oldDelegate) =>
       oldDelegate.look.id != look.id;
+}
+
+class HobbyProgress {
+  const HobbyProgress({
+    required this.name,
+    required this.completedActivities,
+    required this.savedArtworks,
+    required this.quizResults,
+  });
+
+  final String name;
+  final int completedActivities;
+  final int savedArtworks;
+  final List<String> quizResults;
+
+  String get latestQuiz =>
+      quizResults.isEmpty ? 'No quiz result yet' : quizResults.first;
+}
+
+class ProgressStore {
+  const ProgressStore._();
+
+  static const hobbies = ['Drawing', 'Mandala Art', 'Makeup Artist'];
+
+  static Future<List<HobbyProgress>> load(String profileId) async {
+    final items = await MyGalleryStore.load(profileId: profileId);
+    final preferences = await SharedPreferences.getInstance();
+    final records =
+        preferences.getStringList(MoodTrackerStore.storageKey) ??
+        const <String>[];
+    final completedSessions = records
+        .map(MoodSession.fromJson)
+        .where(
+          (session) =>
+              session.profileId == profileId && session.afterMood != null,
+        )
+        .toList();
+
+    return [
+      for (final hobby in hobbies)
+        _buildProgress(
+          hobby,
+          items: items,
+          completedSessions: completedSessions,
+        ),
+    ];
+  }
+
+  static HobbyProgress _buildProgress(
+    String hobby, {
+    required List<GalleryItem> items,
+    required List<MoodSession> completedSessions,
+  }) {
+    int savedArtworks = 0;
+    final quizResults = <String>[];
+
+    for (final item in items) {
+      switch (hobby) {
+        case 'Drawing':
+          if (item.drawing == null) continue;
+          savedArtworks++;
+          final drawing = item.drawing!;
+          if (drawing.feeling != null || drawing.enjoyment != null) {
+            quizResults.add(
+              'Felt ${drawing.feeling ?? 'not recorded'}; ${drawing.enjoyment ?? 'not recorded'}',
+            );
+          }
+        case 'Mandala Art':
+          if (item.mandala == null) continue;
+          savedArtworks++;
+          final mandala = item.mandala!;
+          if (mandala.colorMood != null ||
+              mandala.relaxation != null ||
+              mandala.enjoyment != null) {
+            quizResults.add(
+              'Colors ${mandala.colorMood ?? 'not recorded'}; ${mandala.relaxation ?? 'not recorded'}; ${mandala.enjoyment ?? 'not recorded'}',
+            );
+          }
+        case 'Makeup Artist':
+          if (item.makeup == null) continue;
+          savedArtworks++;
+          final look = item.makeup!;
+          if (look.enjoyment != null || look.ease != null) {
+            quizResults.add(
+              '${look.enjoyment ?? 'not recorded'}; ease ${look.ease ?? 'not recorded'}',
+            );
+          }
+      }
+    }
+
+    final sessionCount = completedSessions
+        .where((session) => session.activity == hobby)
+        .length;
+    return HobbyProgress(
+      name: hobby,
+      completedActivities: math.max(sessionCount, savedArtworks),
+      savedArtworks: savedArtworks,
+      quizResults: quizResults,
+    );
+  }
+}
+
+class ProgressPage extends StatefulWidget {
+  const ProgressPage({
+    this.profile = ProfileStore.defaultProfile,
+    super.key,
+  });
+
+  final UserProfile profile;
+
+  @override
+  State<ProgressPage> createState() => _ProgressPageState();
+}
+
+class _ProgressPageState extends State<ProgressPage> {
+  late Future<List<HobbyProgress>> _progress;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    setState(() {
+      _progress = ProgressStore.load(widget.profile.id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Progress'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh progress',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: FutureBuilder<List<HobbyProgress>>(
+              future: _progress,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('Could not load progress: ${snapshot.error}'));
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final entries = snapshot.data!;
+                final totalCompleted = entries.fold<int>(
+                  0,
+                  (sum, entry) => sum + entry.completedActivities,
+                );
+                final totalSaved = entries.fold<int>(
+                  0,
+                  (sum, entry) => sum + entry.savedArtworks,
+                );
+                final totalQuizzes = entries.fold<int>(
+                  0,
+                  (sum, entry) => sum + entry.quizResults.length,
+                );
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Container(
+                      key: const ValueKey('progress-summary'),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your progress',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 8),
+                          Text('Completed activities: $totalCompleted'),
+                          Text('Saved artworks: $totalSaved'),
+                          Text('Quiz results: $totalQuizzes'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    for (final entry in entries)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Card(
+                          key: ValueKey('progress-${entry.name}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  entry.name,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Completed: ${entry.completedActivities} · '
+                                  'Saved artworks: ${entry.savedArtworks} · '
+                                  'Quiz results: ${entry.quizResults.length}',
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Latest quiz result: ${entry.latestQuiz}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
