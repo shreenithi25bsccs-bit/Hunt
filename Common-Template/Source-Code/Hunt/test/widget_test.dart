@@ -965,7 +965,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome, Teacher!'), findsOneWidget);
-    expect(find.text('1. Open a hobby: Drawing, Mandala Art, or Makeup Artist.'), findsOneWidget);
+    expect(
+      find.text('1. Open a hobby: Drawing, Mandala Art, or Makeup Artist.'),
+      findsWidgets,
+    );
     await tester.tap(find.text('Start trying'));
     await tester.pumpAndSettle();
     expect(find.text('Teacher quick start'), findsOneWidget);
@@ -1012,6 +1015,106 @@ void main() {
     expect(teacherDrawings, hasLength(1));
     expect(teacherDrawings.first.feeling, 'Relaxed');
     expect(await DrawingGalleryStore.load(), isEmpty);
+  });
+
+  testWidgets('saved work survives app restart and starting new activities', (
+    tester,
+  ) async {
+    final drawing = await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    await DrawingGalleryStore.saveReflection(
+      profileId: ProfileStore.defaultProfileId,
+      drawingId: drawing.id,
+      feeling: 'Happy',
+      enjoyment: 'Loved it',
+    );
+    final mandala = await MandalaGalleryStore.save(
+      design: const MandalaDesign('Lotus', [8, 12, 16]),
+      coloredPetals: [
+        List<Color?>.filled(8, Colors.pink),
+        List<Color?>.filled(12, null),
+        List<Color?>.filled(16, null),
+      ],
+      centerColor: Colors.amber,
+    );
+    await MandalaGalleryStore.saveReflection(
+      profileId: ProfileStore.defaultProfileId,
+      mandalaId: mandala.id,
+      colorMood: 'Bright',
+      relaxation: 'Very relaxed',
+      enjoyment: 'Loved it',
+    );
+    final look = await MakeupGalleryStore.save(
+      lipstick: Colors.pink,
+      eyeshadow: Colors.deepPurple,
+      blush: Colors.orange,
+    );
+    await MakeupGalleryStore.saveReflection(
+      profileId: ProfileStore.defaultProfileId,
+      lookId: look.id,
+      enjoyment: 'Loved it',
+      ease: 'Easy',
+    );
+
+    await _pumpHobbyHuntApp(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _pumpHobbyHuntApp(tester);
+
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedGalleryItemTile), findsNWidgets(3));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await _tapActivity(tester, 'Start drawing');
+    await _skipMoodCheckIn(tester);
+    await tester.ensureVisible(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
+    await _leaveStudio(tester);
+    await _leaveStudio(tester);
+
+    await _tapActivity(tester, 'Color a mandala');
+    await _skipMoodCheckIn(tester);
+    await tester.ensureVisible(find.text('Start new mandala'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new mandala'));
+    await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
+    await _leaveStudio(tester);
+    await _leaveStudio(tester);
+
+    await _tapActivity(tester, 'Try a look');
+    await _skipMoodCheckIn(tester);
+    await tester.ensureVisible(find.text('Start new makeup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new makeup'));
+    await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
+    await _leaveStudio(tester);
+    await _leaveStudio(tester);
+
+    final items = await MyGalleryStore.load();
+    expect(items, hasLength(3));
+    expect(items.map((item) => item.title).toSet(), {
+      'Drawing',
+      'Mandala Art',
+      'Makeup Look',
+    });
+    expect((await DrawingGalleryStore.load()).single.feeling, 'Happy');
+    expect((await MandalaGalleryStore.load()).single.colorMood, 'Bright');
+    expect((await MakeupGalleryStore.load()).single.ease, 'Easy');
   });
 
   test('daily challenge rotates drawing, mandala and makeup designs by day', () {

@@ -2,7 +2,7 @@
 
 A friendly Flutter app for trying creative hobbies. Drawing Studio includes a
 freehand canvas with color choices, brush sizing, eraser, undo, clear
-confirmation, and a local save gallery. Mandala Studio offers three patterns
+confirmation, and a local save gallery. Mandala Studio offers seven patterns
 with click-to-color petals and separate saves in My Gallery. Makeup Artist
 Studio previews lipstick, eyeshadow, and blush on a face template with
 selectable shades, and saves each makeup look separately in My Gallery.
@@ -23,6 +23,13 @@ Local profiles let people on the same device keep their galleries separate.
 Profiles and artwork are stored on the device; they are not authenticated
 accounts and do not sync between devices. Artwork saved before profiles were
 added remains in the default **Me** profile.
+
+A **Daily Challenge** card shows a new drawing theme and palette, mandala design,
+and makeup look for each day; yesterday's saved artworks remain in My Gallery.
+The **Progress** page summarizes completed activities, saved artworks, and quiz
+results for each hobby. **Try as Teacher** opens a separate Teacher profile with
+a five-step quick start so a teacher can open a hobby, start a new activity,
+create artwork, save it, and complete the quiz without touching student work.
 
 ## Run
 

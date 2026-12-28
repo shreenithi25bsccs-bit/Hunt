@@ -764,9 +764,11 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
   Future<void> _selectProfile(UserProfile profile) async {
     try {
       final session = await ProfileStore.select(profile.id);
-      if (mounted) setState(() {
-      _profileSession = Future.value(session);
-    });
+      if (mounted) {
+      setState(() {
+        _profileSession = Future.value(session);
+      });
+    }
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -806,9 +808,11 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
       );
       if (name == null) return;
       final session = await ProfileStore.create(name);
-      if (mounted) setState(() {
-      _profileSession = Future.value(session);
-    });
+      if (mounted) {
+      setState(() {
+        _profileSession = Future.value(session);
+      });
+    }
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -841,9 +845,11 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
   Future<void> _switchToStudent() async {
     try {
       final session = await ProfileStore.ensureStudent();
-      if (mounted) setState(() {
-      _profileSession = Future.value(session);
-    });
+      if (mounted) {
+      setState(() {
+        _profileSession = Future.value(session);
+      });
+    }
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
