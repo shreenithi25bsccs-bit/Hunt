@@ -73,4 +73,27 @@ void main() {
     );
     expect(undoButton.onPressed, isNull);
   });
+
+  testWidgets('mandala studio offers designs and colors clicked sections', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Color a mandala'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mandala Studio'), findsOneWidget);
+    expect(find.text('Lotus'), findsOneWidget);
+    expect(find.text('Daisy'), findsOneWidget);
+    expect(find.text('Starburst'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Coral'));
+    final canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
+    await tester.tapAt(canvas.center + Offset(0, -canvas.width * 0.27 * 0.46));
+    await tester.pump();
+    expect(find.text('1 section colored'), findsOneWidget);
+
+    await tester.tap(find.text('Daisy'));
+    await tester.pump();
+    expect(find.text('0 sections colored'), findsOneWidget);
+  });
 }

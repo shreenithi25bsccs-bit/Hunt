@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -603,4 +605,335 @@ class DrawingCanvasPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant DrawingCanvasPainter oldDelegate) =>
       oldDelegate.strokes != strokes;
+}
+
+class MandalaArtPage extends StatefulWidget {
+  const MandalaArtPage({super.key});
+
+  @override
+  State<MandalaArtPage> createState() => _MandalaArtPageState();
+}
+
+class _MandalaArtPageState extends State<MandalaArtPage> {
+  static const _designs = <MandalaDesign>[
+    MandalaDesign('Lotus', [8, 12, 16]),
+    MandalaDesign('Daisy', [6, 10, 14]),
+    MandalaDesign('Starburst', [10, 14, 20]),
+  ];
+
+  static const _palette = <DrawingColor>[
+    DrawingColor('Violet', Color(0xFF7850B4)),
+    DrawingColor('Coral', Color(0xFFE97867)),
+    DrawingColor('Blue', Color(0xFF4A83C5)),
+    DrawingColor('Green', Color(0xFF4D9A78)),
+    DrawingColor('Sunshine', Color(0xFFE5AF3B)),
+    DrawingColor('Rose', Color(0xFFD85A83)),
+  ];
+
+  MandalaDesign _design = _designs.first;
+  Color _selectedColor = _palette.first.color;
+  late List<List<Color?>> _coloredPetals;
+  Color? _centerColor;
+
+  @override
+  void initState() {
+    super.initState();
+    _coloredPetals = _emptyColoring(_design);
+  }
+
+  List<List<Color?>> _emptyColoring(MandalaDesign design) => [
+    for (final count in design.petalCounts) List<Color?>.filled(count, null),
+  ];
+
+  int get _filledSections =>
+      _coloredPetals.fold(0, (total, ring) => total + ring.whereType<Color>().length) +
+      (_centerColor == null ? 0 : 1);
+
+  void _selectDesign(MandalaDesign design) {
+    if (_design == design) return;
+    setState(() {
+      _design = design;
+      _coloredPetals = _emptyColoring(design);
+      _centerColor = null;
+    });
+  }
+
+  void _fillAt(Offset point, double side) {
+    final center = Offset(side / 2, side / 2);
+    final dx = point.dx - center.dx;
+    final dy = point.dy - center.dy;
+    final radius = math.sqrt(dx * dx + dy * dy) / (side / 2);
+
+    if (radius < 0.13) {
+      setState(() => _centerColor = _selectedColor);
+      return;
+    }
+    if (radius > 0.9) return;
+
+    const ringRadii = [0.27, 0.51, 0.74];
+    var ringIndex = 0;
+    for (var index = 1; index < ringRadii.length; index++) {
+      if ((radius - ringRadii[index]).abs() <
+          (radius - ringRadii[ringIndex]).abs()) {
+        ringIndex = index;
+      }
+    }
+
+    var angle = math.atan2(dy, dx) + math.pi / 2;
+    if (angle < 0) angle += math.pi * 2;
+    final count = _design.petalCounts[ringIndex];
+    final petalIndex = (angle / (math.pi * 2) * count).floor() % count;
+    setState(() => _coloredPetals[ringIndex][petalIndex] = _selectedColor);
+  }
+
+  void _resetDesign() {
+    setState(() {
+      _coloredPetals = _emptyColoring(_design);
+      _centerColor = null;
+    });
+  }
+
+  Widget _buildControls(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F2FA),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Make it yours',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Choose a design', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final design in _designs)
+                  ChoiceChip(
+                    label: Text(design.name),
+                    selected: _design == design,
+                    onSelected: (_) => _selectDesign(design),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('Pick a color', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: [
+                for (final option in _palette)
+                  Tooltip(
+                    message: option.name,
+                    child: Semantics(
+                      button: true,
+                      label: option.name,
+                      selected: _selectedColor == option.color,
+                      child: InkWell(
+                        onTap: () => setState(() => _selectedColor = option.color),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: option.color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _selectedColor == option.color
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Colors.white,
+                              width: _selectedColor == option.color ? 3 : 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$_filledSections ${_filledSections == 1 ? 'section' : 'sections'} colored',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _filledSections == 0 ? null : _resetDesign,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Reset'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCanvas() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE8E1EC)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 18,
+            offset: Offset(0, 7),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = math.min(constraints.maxWidth, constraints.maxHeight);
+          return Center(
+            child: GestureDetector(
+              key: const ValueKey('mandala-canvas'),
+              onTapDown: (details) => _fillAt(details.localPosition, side),
+              child: CustomPaint(
+                size: Size.square(side),
+                painter: MandalaPainter(
+                  design: _design,
+                  coloredPetals: List<List<Color?>>.unmodifiable(
+                    _coloredPetals.map(List<Color?>.unmodifiable),
+                  ),
+                  centerColor: _centerColor,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Mandala Studio'),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 760) {
+                return Row(
+                  children: [
+                    Expanded(child: _buildCanvas()),
+                    const SizedBox(width: 16),
+                    SizedBox(width: 300, child: _buildControls(context)),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(child: _buildCanvas()),
+                  const SizedBox(height: 12),
+                  SizedBox(height: 230, child: _buildControls(context)),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MandalaDesign {
+  const MandalaDesign(this.name, this.petalCounts);
+
+  final String name;
+  final List<int> petalCounts;
+}
+
+class MandalaPainter extends CustomPainter {
+  const MandalaPainter({
+    required this.design,
+    required this.coloredPetals,
+    required this.centerColor,
+  });
+
+  static const _ringRadii = [0.27, 0.51, 0.74];
+  static const _petalLengths = [0.30, 0.23, 0.18];
+  static const _petalWidths = [0.15, 0.105, 0.075];
+  static const _outlineColor = Color(0xFF786D7E);
+
+  final MandalaDesign design;
+  final List<List<Color?>> coloredPetals;
+  final Color? centerColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = math.min(size.width, size.height);
+    final radius = side * 0.46;
+    final center = Offset(size.width / 2, size.height / 2);
+    final outline = Paint()
+      ..color = _outlineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    for (var ring = 0; ring < design.petalCounts.length; ring++) {
+      final count = design.petalCounts[ring];
+      for (var petal = 0; petal < count; petal++) {
+        final angle = math.pi * 2 * petal / count - math.pi / 2;
+        canvas.save();
+        canvas.translate(center.dx, center.dy);
+        canvas.rotate(angle);
+        canvas.translate(radius * _ringRadii[ring], 0);
+
+        final petalRect = Rect.fromCenter(
+          center: Offset.zero,
+          width: radius * _petalLengths[ring],
+          height: radius * _petalWidths[ring],
+        );
+        canvas.drawOval(
+          petalRect,
+          Paint()..color = coloredPetals[ring][petal] ?? Colors.white,
+        );
+        canvas.drawOval(petalRect, outline);
+        canvas.restore();
+      }
+    }
+
+    canvas.drawCircle(
+      center,
+      radius * 0.12,
+      Paint()..color = centerColor ?? const Color(0xFFFFFBFF),
+    );
+    canvas.drawCircle(center, radius * 0.12, outline);
+    for (final ringRadius in const [0.38, 0.63, 0.91]) {
+      canvas.drawCircle(center, radius * ringRadius, outline);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant MandalaPainter oldDelegate) =>
+      oldDelegate.design != design ||
+      oldDelegate.coloredPetals != coloredPetals ||
+      oldDelegate.centerColor != centerColor;
 }

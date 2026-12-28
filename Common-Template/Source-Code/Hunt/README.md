@@ -1,9 +1,9 @@
 # HobbyHunt
 
-A friendly Flutter app for trying creative hobbies. The first version includes a
-Drawing Studio with a freehand canvas, color choices, brush sizing, eraser, undo,
-and clear confirmation. Mandala Art and Makeup Artist are shown as activities
-while their studios are built in later steps.
+A friendly Flutter app for trying creative hobbies. Drawing Studio includes a
+freehand canvas with color choices, brush sizing, eraser, undo, and clear
+confirmation. Mandala Studio offers three patterns with click-to-color petals.
+Makeup Artist is shown as an activity while its studio is built in a later step.
 
 ## Run
 
