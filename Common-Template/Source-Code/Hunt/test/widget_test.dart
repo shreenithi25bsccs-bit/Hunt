@@ -16,11 +16,22 @@ Future<void> _pressCtrlS(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _pumpHobbyHuntApp(WidgetTester tester) async {
+  await tester.pumpWidget(const HobbyHuntApp());
+  await tester.pumpAndSettle();
+}
+
+Future<void> _skipDrawingReflection(WidgetTester tester) async {
+  expect(find.text('A quick drawing check-in'), findsOneWidget);
+  await tester.tap(find.text('Skip for now'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('home shows the three HobbyHunt activities', (tester) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
 
     expect(find.text('Drawing'), findsOneWidget);
     expect(find.text('Mandala Art'), findsOneWidget);
@@ -30,7 +41,7 @@ void main() {
   testWidgets('drawing studio accepts mouse strokes and can undo them', (
     tester,
   ) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
 
@@ -72,7 +83,7 @@ void main() {
   testWidgets('starting a new drawing keeps the previous canvas available', (
     tester,
   ) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
 
@@ -113,7 +124,7 @@ void main() {
   testWidgets('clear asks for confirmation before removing the drawing', (
     tester,
   ) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
 
@@ -146,7 +157,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
 
@@ -162,12 +173,31 @@ void main() {
 
     await tester.tap(find.text('Save drawing'));
     await tester.pumpAndSettle();
+    expect(find.text('A quick drawing check-in'), findsOneWidget);
     expect(
       find.text('Saved to your gallery. Older drawings are safe.'),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Relaxed'));
+    await tester.tap(find.text('Relaxed'));
+    await tester.ensureVisible(find.text('Yes, I did!'));
+    await tester.tap(find.text('Yes, I did!'));
+    final saveReflectionButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Save reflection'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(saveReflectionButton.onPressed, isNotNull);
+    await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
+    final firstSavedDrawing = SavedDrawing.fromJson(
+      preferences.getStringList(DrawingGalleryStore.storageKey)!.first,
+    );
+    expect(firstSavedDrawing.feeling, 'Relaxed');
+    expect(firstSavedDrawing.enjoyment, 'Yes, I did!');
     expect(
       preferences.getStringList(DrawingGalleryStore.storageKey),
       hasLength(1),
@@ -182,6 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save drawing'));
     await tester.pumpAndSettle();
+    await _skipDrawingReflection(tester);
 
     preferences = await SharedPreferences.getInstance();
     expect(
@@ -193,7 +224,7 @@ void main() {
   testWidgets('mandala studio offers designs and colors clicked sections', (
     tester,
   ) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
 
@@ -219,7 +250,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
 
@@ -269,7 +300,7 @@ void main() {
         centerColor: Colors.amber,
       );
 
-      await tester.pumpWidget(const HobbyHuntApp());
+      await _pumpHobbyHuntApp(tester);
       await tester.tap(find.text('Color a mandala'));
       await tester.pumpAndSettle();
       var canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
@@ -308,7 +339,7 @@ void main() {
   testWidgets('makeup studio previews different products and shades', (
     tester,
   ) async {
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.ensureVisible(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
@@ -349,7 +380,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.ensureVisible(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
@@ -404,7 +435,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.ensureVisible(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
@@ -452,7 +483,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
 
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
@@ -467,6 +498,7 @@ void main() {
     await tester.pump();
 
     await _pressCtrlS(tester);
+    await _skipDrawingReflection(tester);
     var preferences = await SharedPreferences.getInstance();
     var savedDrawings = preferences.getStringList(
       DrawingGalleryStore.storageKey,
@@ -474,6 +506,7 @@ void main() {
     expect(savedDrawings, hasLength(1));
     final firstDrawing = savedDrawings.first;
     await _pressCtrlS(tester);
+    await _skipDrawingReflection(tester);
     savedDrawings = preferences.getStringList(DrawingGalleryStore.storageKey)!;
     expect(savedDrawings, hasLength(2));
     expect(savedDrawings.first, firstDrawing);
@@ -573,7 +606,7 @@ void main() {
       blush: Colors.orange,
     );
 
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.byTooltip('My Gallery'));
     await tester.pumpAndSettle();
 
@@ -613,7 +646,7 @@ void main() {
       eyeshadow: Colors.deepPurple,
       blush: Colors.orange,
     );
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
 
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
@@ -650,7 +683,7 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
 
@@ -778,14 +811,14 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(const HobbyHuntApp());
+    await _pumpHobbyHuntApp(tester);
     await tester.tap(find.byTooltip('My Gallery'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(SavedGalleryItemTile).first);
     await tester.pumpAndSettle();
     expect(find.byType(ArtworkViewerPage), findsOneWidget);
-    expect(find.text('Drawing'), findsOneWidget);
+    expect(find.text('Drawing'), findsNWidgets(2));
     expect(
       find.text('Read-only preview. Your current canvas is unchanged.'),
       findsOneWidget,

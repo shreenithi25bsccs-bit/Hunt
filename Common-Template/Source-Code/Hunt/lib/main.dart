@@ -690,8 +690,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     }
 
     setState(() => _isSaving = true);
+    late SavedDrawing savedDrawing;
     try {
-      await DrawingGalleryStore.save(
+      savedDrawing = await DrawingGalleryStore.save(
         profileId: widget.profile.id,
         canvasSize: renderObject.size,
         strokes: List<DrawingStroke>.unmodifiable(
@@ -716,8 +717,34 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not save your drawing: $error')),
       );
+      return;
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+
+    if (!mounted) return;
+    final reflection = await showDialog<DrawingReflection>(
+      context: context,
+      builder: (context) => const DrawingReflectionDialog(),
+    );
+    if (reflection == null || !mounted) return;
+
+    try {
+      await DrawingGalleryStore.saveReflection(
+        profileId: widget.profile.id,
+        drawingId: savedDrawing.id,
+        feeling: reflection.feeling.label,
+        enjoyment: reflection.enjoyment.label,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Drawing saved, but reflection failed: $error')),
+      );
     }
   }
 
@@ -2033,6 +2060,43 @@ class DrawingGalleryStore {
     }
     return drawing;
   }
+
+  static Future<SavedDrawing> saveReflection({
+    required String profileId,
+    required String drawingId,
+    required String feeling,
+    required String enjoyment,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final index = records.indexWhere((encoded) {
+      final data = jsonDecode(encoded) as Map<String, dynamic>;
+      return data['id'] == drawingId &&
+          (data['profileId'] as String? ?? ProfileStore.defaultProfileId) ==
+              profileId;
+    });
+    if (index < 0) {
+      throw StateError('The saved drawing could not be found.');
+    }
+
+    final drawing = SavedDrawing.fromJson(records[index]);
+    final updatedDrawing = SavedDrawing(
+      id: drawing.id,
+      profileId: drawing.profileId,
+      savedAt: drawing.savedAt,
+      canvasWidth: drawing.canvasWidth,
+      canvasHeight: drawing.canvasHeight,
+      strokes: drawing.strokes,
+      feeling: feeling,
+      enjoyment: enjoyment,
+    );
+    records[index] = updatedDrawing.toJson();
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the reflection save.');
+    }
+    return updatedDrawing;
+  }
 }
 
 class SavedDrawing {
@@ -2043,6 +2107,8 @@ class SavedDrawing {
     required this.canvasWidth,
     required this.canvasHeight,
     required this.strokes,
+    this.feeling,
+    this.enjoyment,
   });
 
   final String id;
@@ -2051,6 +2117,8 @@ class SavedDrawing {
   final double canvasWidth;
   final double canvasHeight;
   final List<DrawingStroke> strokes;
+  final String? feeling;
+  final String? enjoyment;
 
   String toJson() => jsonEncode({
     'id': id,
@@ -2058,6 +2126,8 @@ class SavedDrawing {
     'savedAt': savedAt.toIso8601String(),
     'canvasWidth': canvasWidth,
     'canvasHeight': canvasHeight,
+    'feeling': feeling,
+    'enjoyment': enjoyment,
     'strokes': [
       for (final stroke in strokes)
         {
@@ -2087,6 +2157,8 @@ class SavedDrawing {
       savedAt: DateTime.parse(data['savedAt'] as String),
       canvasWidth: canvasWidth,
       canvasHeight: canvasHeight,
+      feeling: data['feeling'] as String?,
+      enjoyment: data['enjoyment'] as String?,
       strokes: [
         for (final rawStroke in rawStrokes)
           _decodeStroke(rawStroke as Map<String, dynamic>),
@@ -2105,6 +2177,111 @@ class SavedDrawing {
             ((rawPoint as List<dynamic>)[0] as num).toDouble(),
             (rawPoint[1] as num).toDouble(),
           ),
+      ],
+    );
+  }
+}
+
+enum DrawingFeeling {
+  relaxed('Relaxed'),
+  happy('Happy'),
+  focused('Focused'),
+  restless('Restless'),
+  tired('Tired');
+
+  const DrawingFeeling(this.label);
+
+  final String label;
+}
+
+enum DrawingEnjoyment {
+  yes('Yes, I did!'),
+  aLittle('A little'),
+  notReally('Not really');
+
+  const DrawingEnjoyment(this.label);
+
+  final String label;
+}
+
+class DrawingReflection {
+  const DrawingReflection({required this.feeling, required this.enjoyment});
+
+  final DrawingFeeling feeling;
+  final DrawingEnjoyment enjoyment;
+}
+
+class DrawingReflectionDialog extends StatefulWidget {
+  const DrawingReflectionDialog({super.key});
+
+  @override
+  State<DrawingReflectionDialog> createState() =>
+      _DrawingReflectionDialogState();
+}
+
+class _DrawingReflectionDialogState extends State<DrawingReflectionDialog> {
+  DrawingFeeling? _feeling;
+  DrawingEnjoyment? _enjoyment;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('A quick drawing check-in'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'How did drawing feel?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final feeling in DrawingFeeling.values)
+                  ChoiceChip(
+                    label: Text(feeling.label),
+                    selected: _feeling == feeling,
+                    onSelected: (_) => setState(() => _feeling = feeling),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Did you enjoy it?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final enjoyment in DrawingEnjoyment.values)
+                  ChoiceChip(
+                    label: Text(enjoyment.label),
+                    selected: _enjoyment == enjoyment,
+                    onSelected: (_) => setState(() => _enjoyment = enjoyment),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Skip for now'),
+        ),
+        FilledButton(
+          onPressed: _feeling == null || _enjoyment == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  DrawingReflection(feeling: _feeling!, enjoyment: _enjoyment!),
+                ),
+          child: const Text('Save reflection'),
+        ),
       ],
     );
   }
@@ -2752,6 +2929,16 @@ class _ArtworkViewerPageState extends State<ArtworkViewerPage> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (item.drawing?.feeling != null ||
+                      item.drawing?.enjoyment != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Drawing check-in: felt ${item.drawing?.feeling ?? 'not recorded'}; '
+                        'enjoyment: ${item.drawing?.enjoyment ?? 'not recorded'}.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
                 ],
               ),
             ),
