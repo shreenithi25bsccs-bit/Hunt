@@ -8,7 +8,8 @@ Studio previews lipstick, eyeshadow, and blush on a face template with
 selectable shades, and saves each makeup look separately in My Gallery.
 My Gallery combines all three kinds of saved work in a dated thumbnail grid.
 Each activity also shows recent saves beside the workspace on wide screens and
-in a compact thumbnail strip on smaller screens.
+in a compact thumbnail strip on smaller screens. New drawing and mandala
+sessions open separately, keeping the previous canvas available.
 
 ## Run
 

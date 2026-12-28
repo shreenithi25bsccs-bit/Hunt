@@ -253,6 +253,56 @@ void main() {
     );
   });
 
+  testWidgets(
+    'starting new mandalas cycles designs without removing old work',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await MandalaGalleryStore.save(
+        design: const MandalaDesign('Lotus', [8, 12, 16]),
+        coloredPetals: [
+          List<Color?>.filled(8, Colors.pink),
+          List<Color?>.filled(12, null),
+          List<Color?>.filled(16, null),
+        ],
+        centerColor: Colors.amber,
+      );
+
+      await tester.pumpWidget(const HobbyHuntApp());
+      await tester.tap(find.text('Color a mandala'));
+      await tester.pumpAndSettle();
+      var canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
+      await tester.tapAt(canvas.center);
+      await tester.pump();
+      expect(find.text('1 section colored'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Start new mandala'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start new mandala'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daisy'), findsOneWidget);
+      expect(find.text('0 sections colored'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Start new mandala'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start new mandala'));
+      await tester.pumpAndSettle();
+      expect(find.text('Starburst'), findsOneWidget);
+      expect(find.text('0 sections colored'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daisy'), findsOneWidget);
+      expect(find.text('0 sections colored'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lotus'), findsOneWidget);
+      expect(find.text('1 section colored'), findsOneWidget);
+
+      final savedMandalas = await MandalaGalleryStore.load();
+      expect(savedMandalas, hasLength(1));
+    },
+  );
+
   testWidgets('makeup studio previews different products and shades', (
     tester,
   ) async {
@@ -307,6 +357,8 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Golden'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Golden'));
+    await tester.ensureVisible(find.text('Save look'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
     expect(
@@ -324,6 +376,8 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Plum'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Plum'));
+    await tester.ensureVisible(find.text('Save look'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
 

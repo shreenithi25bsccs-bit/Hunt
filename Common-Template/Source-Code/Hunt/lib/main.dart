@@ -752,7 +752,9 @@ class DrawingCanvasPainter extends CustomPainter {
 }
 
 class MandalaArtPage extends StatefulWidget {
-  const MandalaArtPage({super.key});
+  const MandalaArtPage({this.initialDesign, super.key});
+
+  final MandalaDesign? initialDesign;
 
   @override
   State<MandalaArtPage> createState() => _MandalaArtPageState();
@@ -774,7 +776,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
     DrawingColor('Rose', Color(0xFFD85A83)),
   ];
 
-  MandalaDesign _design = _designs.first;
+  late MandalaDesign _design;
   Color _selectedColor = _palette.first.color;
   late List<List<Color?>> _coloredPetals;
   Color? _centerColor;
@@ -784,6 +786,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   @override
   void initState() {
     super.initState();
+    _design = widget.initialDesign ?? _designs.first;
     _coloredPetals = _emptyColoring(_design);
   }
 
@@ -840,6 +843,18 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
       _coloredPetals = _emptyColoring(_design);
       _centerColor = null;
     });
+  }
+
+  void _startNewMandala() {
+    final currentIndex = _designs.indexWhere(
+      (design) => design.name == _design.name,
+    );
+    final nextDesign = _designs[(currentIndex + 1) % _designs.length];
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => MandalaArtPage(initialDesign: nextDesign),
+      ),
+    );
   }
 
   Future<void> _saveMandala() async {
@@ -904,6 +919,15 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                       )
                     : const Icon(Icons.save_outlined),
                 label: Text(_isSaving ? 'Saving…' : 'Save mandala'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _startNewMandala,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Start new mandala'),
               ),
             ),
             const SizedBox(height: 12),
