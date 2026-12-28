@@ -49,17 +49,13 @@ class HobbyHomePage extends StatelessWidget {
     }
     if (activity == 'Mandala Art') {
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => const MandalaArtPage(),
-        ),
+        MaterialPageRoute<void>(builder: (context) => const MandalaArtPage()),
       );
       return;
     }
     if (activity == 'Makeup Artist') {
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => const MakeupArtistPage(),
-        ),
+        MaterialPageRoute<void>(builder: (context) => const MakeupArtistPage()),
       );
       return;
     }
@@ -110,16 +106,15 @@ class HobbyHomePage extends StatelessWidget {
                       const SizedBox(width: 12),
                       Text(
                         'HobbyHunt',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const Spacer(),
                       IconButton(
-                        tooltip: 'Saved drawings',
+                        tooltip: 'My Gallery',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (context) => const DrawingGalleryPage(),
+                            builder: (context) => const MyGalleryPage(),
                           ),
                         ),
                         icon: const Icon(Icons.collections_bookmark_outlined),
@@ -129,10 +124,8 @@ class HobbyHomePage extends StatelessWidget {
                   const SizedBox(height: 34),
                   Text(
                     'A little creativity goes a long way.',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                    ),
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w800, height: 1.15),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -144,9 +137,8 @@ class HobbyHomePage extends StatelessWidget {
                   const SizedBox(height: 28),
                   Text(
                     'Choose an activity',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 14),
                   Wrap(
@@ -157,7 +149,8 @@ class HobbyHomePage extends StatelessWidget {
                         width: cardWidth,
                         child: HobbyActivityCard(
                           title: 'Drawing',
-                          subtitle: 'Sketch, doodle, and see where your ideas go.',
+                          subtitle:
+                              'Sketch, doodle, and see where your ideas go.',
                           icon: Icons.brush_rounded,
                           color: const Color(0xFFF0E8FF),
                           iconColor: const Color(0xFF7850B4),
@@ -169,7 +162,8 @@ class HobbyHomePage extends StatelessWidget {
                         width: cardWidth,
                         child: HobbyActivityCard(
                           title: 'Mandala Art',
-                          subtitle: 'Make calming patterns, one shape at a time.',
+                          subtitle:
+                              'Make calming patterns, one shape at a time.',
                           icon: Icons.blur_circular_rounded,
                           color: const Color(0xFFFFEDE8),
                           iconColor: const Color(0xFFBD6652),
@@ -257,17 +251,14 @@ class HobbyActivityCard extends StatelessWidget {
               const SizedBox(height: 18),
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 7),
               Text(
                 subtitle,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF57515D),
-                  height: 1.35,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: const Color(0xFF57515D), height: 1.35),
               ),
               const SizedBox(height: 18),
               Row(
@@ -403,7 +394,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved to your gallery. Older drawings are safe.')),
+        const SnackBar(
+          content: Text('Saved to your gallery. Older drawings are safe.'),
+        ),
       );
     } on Exception catch (error) {
       if (!mounted) return;
@@ -431,9 +424,8 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
           children: [
             Text(
               'Your tools',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -477,10 +469,12 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                             color: option.color,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: _selectedColor == option.color && !_isErasing
+                              color:
+                                  _selectedColor == option.color && !_isErasing
                                   ? colorScheme.onSurface
                                   : Colors.white,
-                              width: _selectedColor == option.color && !_isErasing
+                              width:
+                                  _selectedColor == option.color && !_isErasing
                                   ? 3
                                   : 2,
                             ),
@@ -530,7 +524,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _isErasing = !_isErasing),
                   icon: Icon(
-                    _isErasing ? Icons.brush_rounded : Icons.auto_fix_high_rounded,
+                    _isErasing
+                        ? Icons.brush_rounded
+                        : Icons.auto_fix_high_rounded,
                     size: 18,
                   ),
                   label: Text(_isErasing ? 'Drawing' : 'Eraser'),
@@ -601,10 +597,10 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
         centerTitle: false,
         actions: [
           IconButton(
-            tooltip: 'Saved drawings',
+            tooltip: 'My Gallery',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (context) => const DrawingGalleryPage(),
+                builder: (context) => const MyGalleryPage(),
               ),
             ),
             icon: const Icon(Icons.collections_bookmark_outlined),
@@ -686,7 +682,8 @@ class DrawingCanvasPainter extends CustomPainter {
         continue;
       }
 
-      final path = Path()..moveTo(stroke.points.first.dx, stroke.points.first.dy);
+      final path = Path()
+        ..moveTo(stroke.points.first.dx, stroke.points.first.dy);
       for (final point in stroke.points.skip(1)) {
         path.lineTo(point.dx, point.dy);
       }
@@ -726,6 +723,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   Color _selectedColor = _palette.first.color;
   late List<List<Color?>> _coloredPetals;
   Color? _centerColor;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -738,7 +736,10 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   ];
 
   int get _filledSections =>
-      _coloredPetals.fold(0, (total, ring) => total + ring.whereType<Color>().length) +
+      _coloredPetals.fold(
+        0,
+        (total, ring) => total + ring.whereType<Color>().length,
+      ) +
       (_centerColor == null ? 0 : 1);
 
   void _selectDesign(MandalaDesign design) {
@@ -785,6 +786,35 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
     });
   }
 
+  Future<void> _saveMandala() async {
+    if (_filledSections == 0 || _isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await MandalaGalleryStore.save(
+        design: _design,
+        coloredPetals: List<List<Color?>>.unmodifiable(
+          _coloredPetals.map(List<Color?>.unmodifiable),
+        ),
+        centerColor: _centerColor,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Mandala saved to My Gallery. Older creations are safe.',
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save your mandala: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Widget _buildControls(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -799,12 +829,31 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
           children: [
             Text(
               'Make it yours',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _filledSections == 0 || _isSaving
+                    ? null
+                    : _saveMandala,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_isSaving ? 'Saving…' : 'Save mandala'),
               ),
             ),
             const SizedBox(height: 12),
-            Text('Choose a design', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              'Choose a design',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -833,7 +882,8 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                       label: option.name,
                       selected: _selectedColor == option.color,
                       child: InkWell(
-                        onTap: () => setState(() => _selectedColor = option.color),
+                        onTap: () =>
+                            setState(() => _selectedColor = option.color),
                         customBorder: const CircleBorder(),
                         child: Container(
                           width: 36,
@@ -925,6 +975,17 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text('Mandala Studio'),
+        actions: [
+          IconButton(
+            tooltip: 'My Gallery',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const MyGalleryPage(),
+              ),
+            ),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -1063,6 +1124,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
 
   MakeupProduct _selectedProduct = _products.first;
   late Map<MakeupProduct, Color> _productColors;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -1081,6 +1143,33 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
     });
   }
 
+  Future<void> _saveLook() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await MakeupGalleryStore.save(
+        lipstick: _productColors[MakeupProduct.lipstick]!,
+        eyeshadow: _productColors[MakeupProduct.eyeshadow]!,
+        blush: _productColors[MakeupProduct.blush]!,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Makeup look saved to My Gallery. Older looks are safe.',
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save your makeup look: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Widget _buildControls(BuildContext context) {
     final selectedColor = _productColors[_selectedProduct]!;
 
@@ -1097,12 +1186,29 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
           children: [
             Text(
               'Create a look',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _isSaving ? null : _saveLook,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_isSaving ? 'Saving…' : 'Save look'),
               ),
             ),
             const SizedBox(height: 12),
-            Text('Choose a product', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              'Choose a product',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -1112,12 +1218,16 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                   ChoiceChip(
                     label: Text(product.name),
                     selected: _selectedProduct == product,
-                    onSelected: (_) => setState(() => _selectedProduct = product),
+                    onSelected: (_) =>
+                        setState(() => _selectedProduct = product),
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            Text('Choose a color', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              'Choose a color',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 9,
@@ -1220,6 +1330,17 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text('Makeup Artist Studio'),
+        actions: [
+          IconButton(
+            tooltip: 'My Gallery',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const MyGalleryPage(),
+              ),
+            ),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -1306,7 +1427,11 @@ class MakeupFacePainter extends CustomPainter {
     );
 
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, -0.02), width: 0.68, height: 0.86),
+      Rect.fromCenter(
+        center: const Offset(0, -0.02),
+        width: 0.68,
+        height: 0.86,
+      ),
       hairPaint,
     );
 
@@ -1323,11 +1448,7 @@ class MakeupFacePainter extends CustomPainter {
     final shadowPaint = Paint()..color = eyeshadow.withValues(alpha: 0.62);
     for (final x in const [-0.12, 0.12]) {
       canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, -0.075),
-          width: 0.15,
-          height: 0.075,
-        ),
+        Rect.fromCenter(center: Offset(x, -0.075), width: 0.15, height: 0.075),
         shadowPaint,
       );
     }
@@ -1343,11 +1464,7 @@ class MakeupFacePainter extends CustomPainter {
         ..quadraticBezierTo(x, -0.17, x + 0.065, -0.13);
       canvas.drawPath(brow, browPaint);
       canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, -0.075),
-          width: 0.095,
-          height: 0.025,
-        ),
+        Rect.fromCenter(center: Offset(x, -0.075), width: 0.095, height: 0.025),
         Paint()..color = const Color(0xFFFFFDFB),
       );
       canvas.drawCircle(
@@ -1478,7 +1595,9 @@ class SavedDrawing {
     final canvasWidth = (data['canvasWidth'] as num).toDouble();
     final canvasHeight = (data['canvasHeight'] as num).toDouble();
     if (canvasWidth <= 0 || canvasHeight <= 0) {
-      throw const FormatException('Saved drawing has invalid canvas dimensions.');
+      throw const FormatException(
+        'Saved drawing has invalid canvas dimensions.',
+      );
     }
 
     final rawStrokes = data['strokes'] as List<dynamic>;
@@ -1502,32 +1621,260 @@ class SavedDrawing {
       points: [
         for (final rawPoint in rawPoints)
           Offset(
-            (rawPoint as List<dynamic>)[0] as double,
-            rawPoint[1] as double,
+            ((rawPoint as List<dynamic>)[0] as num).toDouble(),
+            (rawPoint[1] as num).toDouble(),
           ),
       ],
     );
   }
 }
 
-class DrawingGalleryPage extends StatefulWidget {
-  const DrawingGalleryPage({super.key});
+class MandalaGalleryStore {
+  const MandalaGalleryStore._();
 
-  @override
-  State<DrawingGalleryPage> createState() => _DrawingGalleryPageState();
+  static const storageKey = 'hobby_hunt.saved_mandalas';
+
+  static Future<List<SavedMandala>> load() async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records.map(SavedMandala.fromJson).toList();
+  }
+
+  static Future<SavedMandala> save({
+    required MandalaDesign design,
+    required List<List<Color?>> coloredPetals,
+    required Color? centerColor,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final savedAt = DateTime.now();
+    final mandala = SavedMandala(
+      id: '${savedAt.microsecondsSinceEpoch}-${records.length}',
+      savedAt: savedAt,
+      design: design,
+      coloredPetals: coloredPetals,
+      centerColor: centerColor,
+    );
+
+    records.add(mandala.toJson());
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the save.');
+    }
+    return mandala;
+  }
 }
 
-class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
-  late Future<List<SavedDrawing>> _drawings;
+class MakeupGalleryStore {
+  const MakeupGalleryStore._();
+
+  static const storageKey = 'hobby_hunt.saved_makeup_looks';
+
+  static Future<List<SavedMakeupLook>> load() async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records.map(SavedMakeupLook.fromJson).toList();
+  }
+
+  static Future<SavedMakeupLook> save({
+    required Color lipstick,
+    required Color eyeshadow,
+    required Color blush,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final savedAt = DateTime.now();
+    final look = SavedMakeupLook(
+      id: '${savedAt.microsecondsSinceEpoch}-${records.length}',
+      savedAt: savedAt,
+      lipstick: lipstick,
+      eyeshadow: eyeshadow,
+      blush: blush,
+    );
+
+    records.add(look.toJson());
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the save.');
+    }
+    return look;
+  }
+}
+
+class SavedMandala {
+  const SavedMandala({
+    required this.id,
+    required this.savedAt,
+    required this.design,
+    required this.coloredPetals,
+    required this.centerColor,
+  });
+
+  final String id;
+  final DateTime savedAt;
+  final MandalaDesign design;
+  final List<List<Color?>> coloredPetals;
+  final Color? centerColor;
+
+  int get filledSections =>
+      coloredPetals.fold(
+        0,
+        (total, ring) => total + ring.whereType<Color>().length,
+      ) +
+      (centerColor == null ? 0 : 1);
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'savedAt': savedAt.toIso8601String(),
+    'designName': design.name,
+    'petalCounts': design.petalCounts,
+    'coloredPetals': [
+      for (final ring in coloredPetals)
+        [for (final color in ring) color?.toARGB32()],
+    ],
+    'centerColor': centerColor?.toARGB32(),
+  });
+
+  factory SavedMandala.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    final petalCounts = [
+      for (final count in data['petalCounts'] as List<dynamic>)
+        (count as num).toInt(),
+    ];
+    final rawRings = data['coloredPetals'] as List<dynamic>;
+    final coloredPetals = [
+      for (final rawRing in rawRings)
+        [
+          for (final rawColor in rawRing as List<dynamic>)
+            rawColor == null ? null : Color((rawColor as num).toInt()),
+        ],
+    ];
+    final centerColor = data['centerColor'];
+
+    return SavedMandala(
+      id: data['id'] as String,
+      savedAt: DateTime.parse(data['savedAt'] as String),
+      design: MandalaDesign(data['designName'] as String, petalCounts),
+      coloredPetals: coloredPetals,
+      centerColor: centerColor == null
+          ? null
+          : Color((centerColor as num).toInt()),
+    );
+  }
+}
+
+class SavedMakeupLook {
+  const SavedMakeupLook({
+    required this.id,
+    required this.savedAt,
+    required this.lipstick,
+    required this.eyeshadow,
+    required this.blush,
+  });
+
+  final String id;
+  final DateTime savedAt;
+  final Color lipstick;
+  final Color eyeshadow;
+  final Color blush;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'savedAt': savedAt.toIso8601String(),
+    'lipstick': lipstick.toARGB32(),
+    'eyeshadow': eyeshadow.toARGB32(),
+    'blush': blush.toARGB32(),
+  });
+
+  factory SavedMakeupLook.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return SavedMakeupLook(
+      id: data['id'] as String,
+      savedAt: DateTime.parse(data['savedAt'] as String),
+      lipstick: Color((data['lipstick'] as num).toInt()),
+      eyeshadow: Color((data['eyeshadow'] as num).toInt()),
+      blush: Color((data['blush'] as num).toInt()),
+    );
+  }
+}
+
+class GalleryItem {
+  GalleryItem.drawing(SavedDrawing value)
+    : id = 'drawing-${value.id}',
+      savedAt = value.savedAt,
+      drawing = value,
+      mandala = null,
+      makeup = null;
+
+  GalleryItem.mandala(SavedMandala value)
+    : id = 'mandala-${value.id}',
+      savedAt = value.savedAt,
+      drawing = null,
+      mandala = value,
+      makeup = null;
+
+  GalleryItem.makeup(SavedMakeupLook value)
+    : id = 'makeup-${value.id}',
+      savedAt = value.savedAt,
+      drawing = null,
+      mandala = null,
+      makeup = value;
+
+  final String id;
+  final DateTime savedAt;
+  final SavedDrawing? drawing;
+  final SavedMandala? mandala;
+  final SavedMakeupLook? makeup;
+
+  String get title {
+    if (drawing != null) return 'Drawing';
+    if (mandala != null) return 'Mandala Art';
+    return 'Makeup Look';
+  }
+
+  CustomPainter get previewPainter {
+    if (drawing != null) return SavedDrawingPainter(drawing!);
+    if (mandala != null) return SavedMandalaPainter(mandala!);
+    if (makeup != null) return SavedMakeupPainter(makeup!);
+    throw StateError('Gallery item has no preview.');
+  }
+}
+
+class MyGalleryStore {
+  const MyGalleryStore._();
+
+  static Future<List<GalleryItem>> load() async {
+    final drawings = await DrawingGalleryStore.load();
+    final mandalas = await MandalaGalleryStore.load();
+    final makeupLooks = await MakeupGalleryStore.load();
+    final items = <GalleryItem>[
+      for (final drawing in drawings) GalleryItem.drawing(drawing),
+      for (final mandala in mandalas) GalleryItem.mandala(mandala),
+      for (final look in makeupLooks) GalleryItem.makeup(look),
+    ];
+    items.sort((first, second) => second.savedAt.compareTo(first.savedAt));
+    return items;
+  }
+}
+
+class MyGalleryPage extends StatefulWidget {
+  const MyGalleryPage({super.key});
+
+  @override
+  State<MyGalleryPage> createState() => _MyGalleryPageState();
+}
+
+class _MyGalleryPageState extends State<MyGalleryPage> {
+  late Future<List<GalleryItem>> _items;
 
   @override
   void initState() {
     super.initState();
-    _drawings = DrawingGalleryStore.load();
+    _items = MyGalleryStore.load();
   }
 
   void _reload() {
-    setState(() => _drawings = DrawingGalleryStore.load());
+    setState(() => _items = MyGalleryStore.load());
   }
 
   @override
@@ -1539,10 +1886,10 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
           onPressed: () => Navigator.of(context).maybePop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: const Text('Drawing Gallery'),
+        title: const Text('My Gallery'),
       ),
-      body: FutureBuilder<List<SavedDrawing>>(
-        future: _drawings,
+      body: FutureBuilder<List<GalleryItem>>(
+        future: _items,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
@@ -1553,7 +1900,7 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
                   children: [
                     const Icon(Icons.error_outline_rounded, size: 40),
                     const SizedBox(height: 12),
-                    const Text('Your saved drawings could not be loaded.'),
+                    const Text('Your gallery could not be loaded.'),
                     const SizedBox(height: 8),
                     Text(
                       '${snapshot.error}',
@@ -1575,8 +1922,8 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final drawings = snapshot.data!.reversed.toList();
-          if (drawings.isEmpty) {
+          final items = snapshot.data!;
+          if (items.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -1594,7 +1941,7 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 6),
-                    const Text('Save a drawing and it will appear here.'),
+                    const Text('Save a drawing or mandala to see it here.'),
                   ],
                 ),
               ),
@@ -1603,11 +1950,11 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
 
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: drawings.length,
+            itemCount: items.length,
             separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => SavedDrawingTile(
-              drawing: drawings[index],
-              key: ValueKey('saved-drawing-${drawings[index].id}'),
+            itemBuilder: (context, index) => SavedGalleryItemTile(
+              item: items[index],
+              key: ValueKey('gallery-item-${items[index].id}'),
             ),
           );
         },
@@ -1616,14 +1963,14 @@ class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
   }
 }
 
-class SavedDrawingTile extends StatelessWidget {
-  const SavedDrawingTile({required this.drawing, super.key});
+class SavedGalleryItemTile extends StatelessWidget {
+  const SavedGalleryItemTile({required this.item, super.key});
 
-  final SavedDrawing drawing;
+  final GalleryItem item;
 
   @override
   Widget build(BuildContext context) {
-    final date = drawing.savedAt.toLocal();
+    final date = item.savedAt.toLocal();
     final dateLabel =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-'
         '${date.day.toString().padLeft(2, '0')} '
@@ -1652,7 +1999,7 @@ class SavedDrawingTile extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(13),
                   child: CustomPaint(
-                    painter: SavedDrawingPainter(drawing),
+                    painter: item.previewPainter,
                     child: const SizedBox.expand(),
                   ),
                 ),
@@ -1664,10 +2011,9 @@ class SavedDrawingTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Saved drawing',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    item.title,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -1713,4 +2059,42 @@ class SavedDrawingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant SavedDrawingPainter oldDelegate) =>
       oldDelegate.drawing.id != drawing.id;
+}
+
+class SavedMandalaPainter extends CustomPainter {
+  const SavedMandalaPainter(this.mandala);
+
+  final SavedMandala mandala;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    MandalaPainter(
+      design: mandala.design,
+      coloredPetals: mandala.coloredPetals,
+      centerColor: mandala.centerColor,
+    ).paint(canvas, size);
+  }
+
+  @override
+  bool shouldRepaint(covariant SavedMandalaPainter oldDelegate) =>
+      oldDelegate.mandala.id != mandala.id;
+}
+
+class SavedMakeupPainter extends CustomPainter {
+  const SavedMakeupPainter(this.look);
+
+  final SavedMakeupLook look;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    MakeupFacePainter(
+      lipstick: look.lipstick,
+      eyeshadow: look.eyeshadow,
+      blush: look.blush,
+    ).paint(canvas, size);
+  }
+
+  @override
+  bool shouldRepaint(covariant SavedMakeupPainter oldDelegate) =>
+      oldDelegate.look.id != look.id;
 }

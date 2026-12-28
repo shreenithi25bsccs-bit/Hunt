@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hobby_hunt/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('home shows the three HobbyHunt activities', (tester) async {
@@ -34,7 +35,10 @@ void main() {
     await tester.pump();
 
     final undoButton = tester.widget<OutlinedButton>(
-      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
     );
     expect(undoButton.onPressed, isNotNull);
 
@@ -42,7 +46,10 @@ void main() {
     await tester.pump();
 
     final disabledUndoButton = tester.widget<OutlinedButton>(
-      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
     );
     expect(disabledUndoButton.onPressed, isNull);
   });
@@ -69,9 +76,60 @@ void main() {
     await tester.pumpAndSettle();
 
     final undoButton = tester.widget<OutlinedButton>(
-      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
     );
     expect(undoButton.onPressed, isNull);
+  });
+
+  testWidgets('saving drawings appends separate items to My Gallery', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(center + const Offset(45, 28));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.tap(find.text('Save drawing'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Saved to your gallery. Older drawings are safe.'),
+      findsOneWidget,
+    );
+
+    var preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList(DrawingGalleryStore.storageKey),
+      hasLength(1),
+    );
+
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Gallery'), findsOneWidget);
+    expect(find.text('Drawing'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save drawing'));
+    await tester.pumpAndSettle();
+
+    preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList(DrawingGalleryStore.storageKey),
+      hasLength(2),
+    );
   });
 
   testWidgets('mandala studio offers designs and colors clicked sections', (
@@ -95,6 +153,46 @@ void main() {
     await tester.tap(find.text('Daisy'));
     await tester.pump();
     expect(find.text('0 sections colored'), findsOneWidget);
+  });
+
+  testWidgets('saving mandalas keeps separate versions in My Gallery', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Color a mandala'));
+    await tester.pumpAndSettle();
+
+    final canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
+    await tester.tapAt(canvas.center + Offset(0, -canvas.width * 0.27 * 0.46));
+    await tester.pump();
+
+    await tester.tap(find.text('Save mandala'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Mandala saved to My Gallery. Older creations are safe.'),
+      findsOneWidget,
+    );
+
+    var preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList(MandalaGalleryStore.storageKey),
+      hasLength(1),
+    );
+
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mandala Art'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save mandala'));
+    await tester.pumpAndSettle();
+    preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList(MandalaGalleryStore.storageKey),
+      hasLength(2),
+    );
   });
 
   testWidgets('makeup studio previews different products and shades', (
@@ -130,9 +228,53 @@ void main() {
     face = tester.widget<CustomPaint>(
       find.byKey(const ValueKey('makeup-face')),
     );
+    expect((face.painter! as MakeupFacePainter).blush, const Color(0xFFB63F68));
+  });
+
+  testWidgets('saving makeup looks preserves each version in My Gallery', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.ensureVisible(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try a look'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Eyeshadow'));
+    await tester.tap(find.byTooltip('Golden'));
+    await tester.tap(find.text('Save look'));
+    await tester.pumpAndSettle();
     expect(
-      (face.painter! as MakeupFacePainter).blush,
-      const Color(0xFFB63F68),
+      find.text('Makeup look saved to My Gallery. Older looks are safe.'),
+      findsOneWidget,
     );
+
+    var preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList(MakeupGalleryStore.storageKey),
+      hasLength(1),
+    );
+
+    await tester.tap(find.text('Lipstick'));
+    await tester.tap(find.byTooltip('Plum'));
+    await tester.tap(find.text('Save look'));
+    await tester.pumpAndSettle();
+
+    preferences = await SharedPreferences.getInstance();
+    final savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey);
+    expect(savedLooks, hasLength(2));
+    expect(
+      SavedMakeupLook.fromJson(savedLooks![0]).eyeshadow,
+      const Color(0xFFD9A842),
+    );
+    expect(
+      SavedMakeupLook.fromJson(savedLooks[1]).lipstick,
+      const Color(0xFF895A9C),
+    );
+
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Makeup Look'), findsNWidgets(2));
   });
 }

@@ -1,10 +1,11 @@
 # HobbyHunt
 
 A friendly Flutter app for trying creative hobbies. Drawing Studio includes a
-freehand canvas with color choices, brush sizing, eraser, undo, and clear
-confirmation. Mandala Studio offers three patterns with click-to-color petals.
-Makeup Artist Studio previews lipstick, eyeshadow, and blush on a face template
-with selectable shades.
+freehand canvas with color choices, brush sizing, eraser, undo, clear
+confirmation, and a local save gallery. Mandala Studio offers three patterns
+with click-to-color petals and separate saves in My Gallery. Makeup Artist
+Studio previews lipstick, eyeshadow, and blush on a face template with
+selectable shades, and saves each makeup look separately in My Gallery.
 
 ## Run
 
