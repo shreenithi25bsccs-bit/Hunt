@@ -45,27 +45,221 @@ class HobbyHuntApp extends StatelessWidget {
   }
 }
 
-class HobbyHomePage extends StatelessWidget {
+class UserProfile {
+  const UserProfile({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  String toJson() => jsonEncode({'id': id, 'name': name});
+
+  factory UserProfile.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return UserProfile(id: data['id'] as String, name: data['name'] as String);
+  }
+}
+
+class ProfileSession {
+  const ProfileSession({required this.profiles, required this.activeProfile});
+
+  final List<UserProfile> profiles;
+  final UserProfile activeProfile;
+}
+
+class ProfileStore {
+  const ProfileStore._();
+
+  static const defaultProfileId = 'profile-default';
+  static const defaultProfile = UserProfile(
+    id: defaultProfileId,
+    name: 'Me',
+  );
+  static const _profilesKey = 'hobby_hunt.profiles';
+  static const _activeProfileKey = 'hobby_hunt.active_profile';
+
+  static Future<ProfileSession> loadSession() async {
+    final preferences = await SharedPreferences.getInstance();
+    final storedProfiles =
+        preferences.getStringList(_profilesKey) ?? const <String>[];
+    var profiles = storedProfiles.map(UserProfile.fromJson).toList();
+
+    if (profiles.isEmpty) {
+      profiles = [defaultProfile];
+      final saved = await preferences.setStringList(
+        _profilesKey,
+        profiles.map((profile) => profile.toJson()).toList(),
+      );
+      if (!saved) throw Exception('Could not initialize local profiles.');
+    }
+
+    final activeId = preferences.getString(_activeProfileKey);
+    final activeProfile = profiles.firstWhere(
+      (profile) => profile.id == activeId,
+      orElse: () => profiles.first,
+    );
+    if (activeProfile.id != activeId) {
+      final saved = await preferences.setString(
+        _activeProfileKey,
+        activeProfile.id,
+      );
+      if (!saved) throw Exception('Could not restore the active profile.');
+    }
+
+    return ProfileSession(
+      profiles: List<UserProfile>.unmodifiable(profiles),
+      activeProfile: activeProfile,
+    );
+  }
+
+  static Future<ProfileSession> select(String profileId) async {
+    final session = await loadSession();
+    final matches = session.profiles.where((profile) => profile.id == profileId);
+    if (matches.isEmpty) {
+      throw FormatException('The selected profile no longer exists.');
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(_activeProfileKey, profileId);
+    if (!saved) throw Exception('Could not change the active profile.');
+    return ProfileSession(
+      profiles: session.profiles,
+      activeProfile: matches.first,
+    );
+  }
+
+  static Future<ProfileSession> create(String name) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) {
+      throw const FormatException('Enter a profile name.');
+    }
+
+    final session = await loadSession();
+    if (session.profiles.any(
+      (profile) => profile.name.toLowerCase() == cleanName.toLowerCase(),
+    )) {
+      throw FormatException('A profile named "$cleanName" already exists.');
+    }
+
+    final profile = UserProfile(
+      id: 'profile-${DateTime.now().microsecondsSinceEpoch}-${session.profiles.length}',
+      name: cleanName,
+    );
+    final profiles = [...session.profiles, profile];
+    final preferences = await SharedPreferences.getInstance();
+    final profilesSaved = await preferences.setStringList(
+      _profilesKey,
+      profiles.map((entry) => entry.toJson()).toList(),
+    );
+    if (!profilesSaved) throw Exception('Could not save the new profile.');
+
+    final activeSaved = await preferences.setString(
+      _activeProfileKey,
+      profile.id,
+    );
+    if (!activeSaved) throw Exception('Could not switch to the new profile.');
+    return ProfileSession(
+      profiles: List<UserProfile>.unmodifiable(profiles),
+      activeProfile: profile,
+    );
+  }
+}
+
+class HobbyHomePage extends StatefulWidget {
   const HobbyHomePage({super.key});
 
-  void _openActivity(BuildContext context, String activity) {
+  @override
+  State<HobbyHomePage> createState() => _HobbyHomePageState();
+}
+
+class _HobbyHomePageState extends State<HobbyHomePage> {
+  late Future<ProfileSession> _profileSession;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileSession = ProfileStore.loadSession();
+  }
+
+  Future<void> _selectProfile(UserProfile profile) async {
+    try {
+      final session = await ProfileStore.select(profile.id);
+      if (mounted) setState(() => _profileSession = Future.value(session));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not switch profiles: $error')),
+      );
+    }
+  }
+
+  Future<void> _addProfile() async {
+    final controller = TextEditingController();
+    try {
+      final name = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Add a profile'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Profile name',
+              hintText: 'For example, Teacher',
+            ),
+            onSubmitted: (value) => Navigator.pop(context, value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Create profile'),
+            ),
+          ],
+        ),
+      );
+      if (name == null) return;
+      final session = await ProfileStore.create(name);
+      if (mounted) setState(() => _profileSession = Future.value(session));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create profile: $error')),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  void _openActivity(
+    BuildContext context,
+    String activity,
+    UserProfile profile,
+  ) {
     if (activity == 'Drawing') {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (context) => const DrawingStudioPage(),
+          builder: (context) => DrawingStudioPage(profile: profile),
         ),
       );
       return;
     }
     if (activity == 'Mandala Art') {
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const MandalaArtPage()),
+        MaterialPageRoute<void>(
+          builder: (context) => MandalaArtPage(profile: profile),
+        ),
       );
       return;
     }
     if (activity == 'Makeup Artist') {
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const MakeupArtistPage()),
+        MaterialPageRoute<void>(
+          builder: (context) => MakeupArtistPage(profile: profile),
+        ),
       );
       return;
     }
@@ -82,6 +276,44 @@ class HobbyHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<ProfileSession>(
+      future: _profileSession,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Your local profiles could not be loaded.'),
+                    const SizedBox(height: 8),
+                    Text('${snapshot.error}', textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => setState(
+                        () => _profileSession = ProfileStore.loadSession(),
+                      ),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: Text('Loading your local profile…')),
+          );
+        }
+        return _buildHome(context, snapshot.data!);
+      },
+    );
+  }
+
+  Widget _buildHome(BuildContext context, ProfileSession session) {
     final width = MediaQuery.sizeOf(context).width;
     final cardWidth = width >= 980
         ? 300.0
@@ -120,11 +352,50 @@ class HobbyHomePage extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const Spacer(),
+                      PopupMenuButton<UserProfile>(
+                        tooltip: 'Switch profile',
+                        onSelected: (profile) => _selectProfile(profile),
+                        itemBuilder: (context) => [
+                          for (final profile in session.profiles)
+                            PopupMenuItem(
+                              value: profile,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    profile.id == session.activeProfile.id
+                                        ? Icons.check_circle_rounded
+                                        : Icons.person_outline_rounded,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(profile.name),
+                                ],
+                              ),
+                            ),
+                        ],
+                        child: Chip(
+                          avatar: const Icon(Icons.person_rounded, size: 18),
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 100),
+                            child: Text(
+                              session.activeProfile.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Add profile',
+                        onPressed: _addProfile,
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                      ),
                       IconButton(
                         tooltip: 'My Gallery',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (context) => const MyGalleryPage(),
+                            builder: (context) => MyGalleryPage(
+                              profile: session.activeProfile,
+                            ),
                           ),
                         ),
                         icon: const Icon(Icons.collections_bookmark_outlined),
@@ -165,7 +436,11 @@ class HobbyHomePage extends StatelessWidget {
                           color: const Color(0xFFF0E8FF),
                           iconColor: const Color(0xFF7850B4),
                           actionLabel: 'Start drawing',
-                          onTap: () => _openActivity(context, 'Drawing'),
+                          onTap: () => _openActivity(
+                            context,
+                            'Drawing',
+                            session.activeProfile,
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -178,7 +453,11 @@ class HobbyHomePage extends StatelessWidget {
                           color: const Color(0xFFFFEDE8),
                           iconColor: const Color(0xFFBD6652),
                           actionLabel: 'Color a mandala',
-                          onTap: () => _openActivity(context, 'Mandala Art'),
+                          onTap: () => _openActivity(
+                            context,
+                            'Mandala Art',
+                            session.activeProfile,
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -190,7 +469,11 @@ class HobbyHomePage extends StatelessWidget {
                           color: const Color(0xFFE5F4F0),
                           iconColor: const Color(0xFF347F6D),
                           actionLabel: 'Try a look',
-                          onTap: () => _openActivity(context, 'Makeup Artist'),
+                          onTap: () => _openActivity(
+                            context,
+                            'Makeup Artist',
+                            session.activeProfile,
+                          ),
                         ),
                       ),
                     ],
@@ -293,7 +576,12 @@ class HobbyActivityCard extends StatelessWidget {
 }
 
 class DrawingStudioPage extends StatefulWidget {
-  const DrawingStudioPage({super.key});
+  const DrawingStudioPage({
+    this.profile = ProfileStore.defaultProfile,
+    super.key,
+  });
+
+  final UserProfile profile;
 
   @override
   State<DrawingStudioPage> createState() => _DrawingStudioPageState();
@@ -352,7 +640,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
 
   void _startNewDrawing() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const DrawingStudioPage()),
+      MaterialPageRoute<void>(
+        builder: (context) => DrawingStudioPage(profile: widget.profile),
+      ),
     );
   }
 
@@ -398,6 +688,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     setState(() => _isSaving = true);
     try {
       await DrawingGalleryStore.save(
+        profileId: widget.profile.id,
         canvasSize: renderObject.size,
         strokes: List<DrawingStroke>.unmodifiable(
           _strokes.map(
@@ -629,7 +920,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
               tooltip: 'My Gallery',
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (context) => const MyGalleryPage(),
+                  builder: (context) => MyGalleryPage(profile: widget.profile),
                 ),
               ),
               icon: const Icon(Icons.collections_bookmark_outlined),
@@ -658,6 +949,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.drawing,
+                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -676,6 +968,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                       child: PreviousArtworkPanel(
                         key: _previousArtworkKey,
                         type: GalleryArtworkType.drawing,
+                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -752,8 +1045,13 @@ class DrawingCanvasPainter extends CustomPainter {
 }
 
 class MandalaArtPage extends StatefulWidget {
-  const MandalaArtPage({this.initialDesign, super.key});
+  const MandalaArtPage({
+    this.profile = ProfileStore.defaultProfile,
+    this.initialDesign,
+    super.key,
+  });
 
+  final UserProfile profile;
   final MandalaDesign? initialDesign;
 
   @override
@@ -852,7 +1150,10 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
     final nextDesign = _designs[(currentIndex + 1) % _designs.length];
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => MandalaArtPage(initialDesign: nextDesign),
+        builder: (context) => MandalaArtPage(
+          profile: widget.profile,
+          initialDesign: nextDesign,
+        ),
       ),
     );
   }
@@ -862,6 +1163,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
     setState(() => _isSaving = true);
     try {
       await MandalaGalleryStore.save(
+        profileId: widget.profile.id,
         design: _design,
         coloredPetals: List<List<Color?>>.unmodifiable(
           _coloredPetals.map(List<Color?>.unmodifiable),
@@ -1063,7 +1365,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
               tooltip: 'My Gallery',
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (context) => const MyGalleryPage(),
+                  builder: (context) => MyGalleryPage(profile: widget.profile),
                 ),
               ),
               icon: const Icon(Icons.collections_bookmark_outlined),
@@ -1092,6 +1394,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.mandala,
+                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -1110,6 +1413,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                       child: PreviousArtworkPanel(
                         key: _previousArtworkKey,
                         type: GalleryArtworkType.mandala,
+                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -1201,7 +1505,12 @@ class MandalaPainter extends CustomPainter {
 }
 
 class MakeupArtistPage extends StatefulWidget {
-  const MakeupArtistPage({super.key});
+  const MakeupArtistPage({
+    this.profile = ProfileStore.defaultProfile,
+    super.key,
+  });
+
+  final UserProfile profile;
 
   @override
   State<MakeupArtistPage> createState() => _MakeupArtistPageState();
@@ -1255,7 +1564,9 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
 
   void _startNewMakeup() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const MakeupArtistPage()),
+      MaterialPageRoute<void>(
+        builder: (context) => MakeupArtistPage(profile: widget.profile),
+      ),
     );
   }
 
@@ -1264,6 +1575,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
     setState(() => _isSaving = true);
     try {
       await MakeupGalleryStore.save(
+        profileId: widget.profile.id,
         lipstick: _productColors[MakeupProduct.lipstick]!,
         eyeshadow: _productColors[MakeupProduct.eyeshadow]!,
         blush: _productColors[MakeupProduct.blush]!,
@@ -1463,7 +1775,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
               tooltip: 'My Gallery',
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (context) => const MyGalleryPage(),
+                  builder: (context) => MyGalleryPage(profile: widget.profile),
                 ),
               ),
               icon: const Icon(Icons.collections_bookmark_outlined),
@@ -1492,6 +1804,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.makeup,
+                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -1510,6 +1823,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                       child: PreviousArtworkPanel(
                         key: _previousArtworkKey,
                         type: GalleryArtworkType.makeup,
+                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -1682,13 +1996,19 @@ class DrawingGalleryStore {
 
   static const storageKey = 'hobby_hunt.saved_drawings';
 
-  static Future<List<SavedDrawing>> load() async {
+  static Future<List<SavedDrawing>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     final records = preferences.getStringList(storageKey) ?? const <String>[];
-    return records.map(SavedDrawing.fromJson).toList();
+    return records
+        .map(SavedDrawing.fromJson)
+        .where((drawing) => drawing.profileId == profileId)
+        .toList();
   }
 
   static Future<SavedDrawing> save({
+    String profileId = ProfileStore.defaultProfileId,
     required Size canvasSize,
     required List<DrawingStroke> strokes,
   }) async {
@@ -1697,6 +2017,7 @@ class DrawingGalleryStore {
     final savedAt = DateTime.now();
     final drawing = SavedDrawing(
       id: '${savedAt.microsecondsSinceEpoch}-${records.length}',
+      profileId: profileId,
       savedAt: savedAt,
       canvasWidth: canvasSize.width,
       canvasHeight: canvasSize.height,
@@ -1715,6 +2036,7 @@ class DrawingGalleryStore {
 class SavedDrawing {
   const SavedDrawing({
     required this.id,
+    this.profileId = ProfileStore.defaultProfileId,
     required this.savedAt,
     required this.canvasWidth,
     required this.canvasHeight,
@@ -1722,6 +2044,7 @@ class SavedDrawing {
   });
 
   final String id;
+  final String profileId;
   final DateTime savedAt;
   final double canvasWidth;
   final double canvasHeight;
@@ -1729,6 +2052,7 @@ class SavedDrawing {
 
   String toJson() => jsonEncode({
     'id': id,
+    'profileId': profileId,
     'savedAt': savedAt.toIso8601String(),
     'canvasWidth': canvasWidth,
     'canvasHeight': canvasHeight,
@@ -1757,6 +2081,8 @@ class SavedDrawing {
     final rawStrokes = data['strokes'] as List<dynamic>;
     return SavedDrawing(
       id: data['id'] as String,
+      profileId:
+          data['profileId'] as String? ?? ProfileStore.defaultProfileId,
       savedAt: DateTime.parse(data['savedAt'] as String),
       canvasWidth: canvasWidth,
       canvasHeight: canvasHeight,

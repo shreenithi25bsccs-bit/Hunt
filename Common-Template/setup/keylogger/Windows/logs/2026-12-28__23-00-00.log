@@ -1,0 +1,6 @@
+prompt_16gir[BACKSPACE]t_add_.
+gir_[BACKSPACE][BACKSPACE]_[BACKSPACE]t_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_15[RSHIFT]'
+git_ps[BACKSPACE]ush_origin_man[BACKSPACE]in
+[RSHIFT];[CAPSLOCK]V[CAPSLOCK]iew_i[BACKSPACE]old_artwork[RSHIFT]
+[CAPSLOCK]L[CAPSLOCK]et_users_click_an_old_artwork_to_view_it.[CAPSLOCK]V[CAPSLOCK]iewing_an_old_artwork_should_not_change_the_new_drawing_canvav[BACKSPACE]s.
+git_
