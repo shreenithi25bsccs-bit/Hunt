@@ -53,6 +53,8 @@ void main() {
     );
     expect(undoButton.onPressed, isNotNull);
 
+    await tester.ensureVisible(find.text('Undo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Undo'));
     await tester.pump();
 
@@ -63,6 +65,47 @@ void main() {
       ),
     );
     expect(disabledUndoButton.onPressed, isNull);
+  });
+
+  testWidgets('starting a new drawing keeps the previous canvas available', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(center + const Offset(45, 28));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new drawing'));
+    await tester.pumpAndSettle();
+
+    var undoButton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(undoButton.onPressed, isNull);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    undoButton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(undoButton.onPressed, isNotNull);
   });
 
   testWidgets('clear asks for confirmation before removing the drawing', (
@@ -79,6 +122,8 @@ void main() {
     await gesture.up();
     await tester.pump();
 
+    await tester.ensureVisible(find.text('Clear'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Clear'));
     await tester.pumpAndSettle();
     expect(find.text('Start fresh?'), findsOneWidget);
@@ -155,6 +200,8 @@ void main() {
     expect(find.text('Daisy'), findsOneWidget);
     expect(find.text('Starburst'), findsOneWidget);
 
+    await tester.ensureVisible(find.byTooltip('Coral'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Coral'));
     final canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
     await tester.tapAt(canvas.center + Offset(0, -canvas.width * 0.27 * 0.46));
@@ -219,6 +266,8 @@ void main() {
     expect(find.byKey(const ValueKey('makeup-face')), findsOneWidget);
 
     await tester.tap(find.text('Eyeshadow'));
+    await tester.ensureVisible(find.byTooltip('Golden'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Golden'));
     await tester.pump();
     expect(find.text('Eyeshadow • Golden'), findsOneWidget);
@@ -232,6 +281,8 @@ void main() {
     );
 
     await tester.tap(find.text('Blush'));
+    await tester.ensureVisible(find.byTooltip('Raspberry'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Raspberry'));
     await tester.pump();
     expect(find.text('Blush • Raspberry'), findsOneWidget);
@@ -253,6 +304,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Eyeshadow'));
+    await tester.ensureVisible(find.byTooltip('Golden'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Golden'));
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
@@ -268,6 +321,8 @@ void main() {
     );
 
     await tester.tap(find.text('Lipstick'));
+    await tester.ensureVisible(find.byTooltip('Plum'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Plum'));
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
@@ -355,6 +410,8 @@ void main() {
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Eyeshadow'));
+    await tester.ensureVisible(find.byTooltip('Golden'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Golden'));
     await _pressCtrlS(tester);
 
@@ -363,6 +420,8 @@ void main() {
     expect(savedLooks, hasLength(1));
     final firstLook = savedLooks.first;
     await tester.tap(find.text('Lipstick'));
+    await tester.ensureVisible(find.byTooltip('Plum'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Plum'));
     await _pressCtrlS(tester);
     savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey)!;
@@ -421,5 +480,56 @@ void main() {
     expect(find.text('Mandala Art'), findsOneWidget);
     expect(find.text('Makeup Look'), findsOneWidget);
     expect(find.byIcon(Icons.calendar_today_rounded), findsNWidgets(3));
+  });
+
+  testWidgets('each activity shows its own previous artwork panel', (
+    tester,
+  ) async {
+    await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    await MandalaGalleryStore.save(
+      design: const MandalaDesign('Lotus', [8, 12, 16]),
+      coloredPetals: [
+        List<Color?>.filled(8, Colors.pink),
+        List<Color?>.filled(12, null),
+        List<Color?>.filled(16, null),
+      ],
+      centerColor: Colors.amber,
+    );
+    await MakeupGalleryStore.save(
+      lipstick: Colors.pink,
+      eyeshadow: Colors.deepPurple,
+      blush: Colors.orange,
+    );
+    await tester.pumpWidget(const HobbyHuntApp());
+
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Past drawings'), findsOneWidget);
+    expect(find.byType(PreviousArtworkTile), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Color a mandala'));
+    await tester.pumpAndSettle();
+    expect(find.text('Past mandalas'), findsOneWidget);
+    expect(find.byType(PreviousArtworkTile), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    expect(find.text('Past makeup looks'), findsOneWidget);
+    expect(find.byType(PreviousArtworkTile), findsOneWidget);
   });
 }

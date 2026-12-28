@@ -350,6 +350,12 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     setState(() => _strokes.removeLast());
   }
 
+  void _startNewDrawing() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (context) => const DrawingStudioPage()),
+    );
+  }
+
   Future<void> _clearCanvas() async {
     if (_strokes.isEmpty) return;
     final shouldClear = await showDialog<bool>(
@@ -452,6 +458,15 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                       )
                     : const Icon(Icons.save_outlined),
                 label: Text(_isSaving ? 'Saving…' : 'Save drawing'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _startNewDrawing,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Start new drawing'),
               ),
             ),
             const SizedBox(height: 14),
@@ -639,7 +654,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                             Expanded(flex: 3, child: _buildControls(context)),
                             const SizedBox(height: 12),
                             Expanded(
-                              flex: 2,
+                              flex: 1,
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.drawing,
@@ -1049,7 +1064,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                             Expanded(flex: 3, child: _buildControls(context)),
                             const SizedBox(height: 12),
                             Expanded(
-                              flex: 2,
+                              flex: 1,
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.mandala,
@@ -1434,7 +1449,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                             Expanded(flex: 3, child: _buildControls(context)),
                             const SizedBox(height: 12),
                             Expanded(
-                              flex: 2,
+                              flex: 1,
                               child: PreviousArtworkPanel(
                                 key: _previousArtworkKey,
                                 type: GalleryArtworkType.makeup,

@@ -73,3 +73,8 @@ git_push_ot[BACKSPACE]rigin_a[BACKSPACE]main
 git_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_11[RSHIFT]'
 git_push_origin_main
 canvas.[CAPSLOCK]K[CAPSLOCK]eep_all_my_previous_drawing_[BACKSPACE]s_safe.
+git_add_.
+git_o[BACKSPACE]commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_12[RSHIFT]'
+git_push_origin_main
+prompt_13[RSHIFT][RSHIFT][RSHIFT][RSHIFT];[CAPSLOCK]N[CAPSLOCK]ew_[CAPSLOCK]M[CAPSLOCK]andala_[RSHIFT]
+[CAPSLOCK]A[CAPSLOCK]dd_a_start_new_mandala_button.[CAPSLOCK]OP[CAPSLOCK][BACKSPACE]pen_a_new_mandala_design_every_time.[CAPSLOCK]D[CAPSLOCK]o_not_remove_
