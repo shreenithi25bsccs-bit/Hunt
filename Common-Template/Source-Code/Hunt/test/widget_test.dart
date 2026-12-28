@@ -15,6 +15,8 @@ Future<void> _pressCtrlS(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('home shows the three HobbyHunt activities', (tester) async {
     await tester.pumpWidget(const HobbyHuntApp());
 

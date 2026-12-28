@@ -1978,7 +1978,9 @@ class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
   }
 
   void reload() {
-    setState(() => _items = MyGalleryStore.load());
+    setState(() {
+      _items = MyGalleryStore.load();
+    });
   }
 
   bool _isCurrentType(GalleryItem item) => switch (widget.type) {
@@ -2006,9 +2008,8 @@ class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
         children: [
           Text(
             title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -2026,11 +2027,10 @@ class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
                   );
                 }
                 if (!snapshot.hasData) {
-                  return const Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  return Center(
+                    child: Text(
+                      'Loading saved work…',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   );
                 }
@@ -2141,14 +2141,10 @@ class PreviousArtworkTile extends StatelessWidget {
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                Text(
-                  dateLabel,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(dateLabel, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
