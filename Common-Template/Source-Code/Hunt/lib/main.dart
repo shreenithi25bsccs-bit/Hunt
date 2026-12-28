@@ -1,9 +1,15 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'artwork_download_stub.dart'
+    if (dart.library.js_interop) 'artwork_download_web.dart'
+    as artwork_download;
 
 void main() {
   runApp(const HobbyHuntApp());
@@ -948,7 +954,6 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                                 key: _previousArtworkKey,
                                 profileId: widget.profile.id,
                                 type: GalleryArtworkType.drawing,
-                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -968,7 +973,6 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                         key: _previousArtworkKey,
                         profileId: widget.profile.id,
                         type: GalleryArtworkType.drawing,
-                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -1393,7 +1397,6 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                                 key: _previousArtworkKey,
                                 profileId: widget.profile.id,
                                 type: GalleryArtworkType.mandala,
-                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -1413,7 +1416,6 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                         key: _previousArtworkKey,
                         profileId: widget.profile.id,
                         type: GalleryArtworkType.mandala,
-                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -1805,7 +1807,6 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                                 key: _previousArtworkKey,
                                 profileId: widget.profile.id,
                                 type: GalleryArtworkType.makeup,
-                                profileId: widget.profile.id,
                                 horizontal: false,
                               ),
                             ),
@@ -1825,7 +1826,6 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                         key: _previousArtworkKey,
                         profileId: widget.profile.id,
                         type: GalleryArtworkType.makeup,
-                        profileId: widget.profile.id,
                         horizontal: true,
                       ),
                     ),
@@ -2355,6 +2355,45 @@ class GalleryItem {
   }
 }
 
+class ArtworkImageExporter {
+  const ArtworkImageExporter._();
+
+  static const _maximumDimension = 1600;
+
+  static Future<Uint8List> toPng(GalleryItem item) async {
+    final artworkWidth = item.drawing?.canvasWidth ?? 1024.0;
+    final artworkHeight = item.drawing?.canvasHeight ?? 1024.0;
+    final scale = math.min(
+      1.0,
+      _maximumDimension / math.max(artworkWidth, artworkHeight),
+    );
+    final width = (artworkWidth * scale).round().clamp(1, _maximumDimension);
+    final height = (artworkHeight * scale).round().clamp(1, _maximumDimension);
+    final size = Size(width.toDouble(), height.toDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    item.previewPainter.paint(canvas, size);
+
+    final picture = recorder.endRecording();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw StateError('The artwork could not be encoded as a PNG image.');
+      }
+      return byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
+  }
+}
+
 enum GalleryArtworkType { drawing, mandala, makeup }
 
 class PreviousArtworkPanel extends StatefulWidget {
@@ -2594,13 +2633,46 @@ void _openArtworkViewer(BuildContext context, GalleryItem item) {
   );
 }
 
-class ArtworkViewerPage extends StatelessWidget {
+class ArtworkViewerPage extends StatefulWidget {
   const ArtworkViewerPage({required this.item, super.key});
 
   final GalleryItem item;
 
   @override
+  State<ArtworkViewerPage> createState() => _ArtworkViewerPageState();
+}
+
+class _ArtworkViewerPageState extends State<ArtworkViewerPage> {
+  bool _isDownloading = false;
+
+  Future<void> _downloadArtwork() async {
+    if (_isDownloading) return;
+    setState(() => _isDownloading = true);
+    try {
+      final bytes = await ArtworkImageExporter.toPng(widget.item);
+      final safeTitle = widget.item.title
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+          .replaceAll(RegExp(r'^-|-$'), '');
+      final savedAt = widget.item.savedAt.toLocal().millisecondsSinceEpoch;
+      final fileName = 'hobbyhunt-$safeTitle-$savedAt.png';
+      await artwork_download.downloadArtworkPng(bytes, fileName);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Downloaded $fileName')));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not download artwork: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final date = item.savedAt.toLocal();
     final dateLabel =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-'
@@ -2616,6 +2688,20 @@ class ArtworkViewerPage extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(item.title),
+        actions: [
+          if (kIsWeb)
+            IconButton(
+              tooltip: 'Download image',
+              onPressed: _isDownloading ? null : _downloadArtwork,
+              icon: _isDownloading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_rounded),
+            ),
+        ],
       ),
       body: SafeArea(
         top: false,

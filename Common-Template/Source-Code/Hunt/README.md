@@ -11,7 +11,8 @@ Each activity also shows recent saves beside the workspace on wide screens and
 in a compact thumbnail strip on smaller screens. Select a thumbnail to open a
 read-only preview; returning to an activity keeps its current canvas unchanged.
 New drawing, mandala, and makeup sessions open separately, keeping previous
-designs available.
+designs available. In a web browser, choose **Download image** from the preview
+to save that artwork as a PNG through the browser's normal download flow.
 
 Local profiles let people on the same device keep their galleries separate.
 Profiles and artwork are stored on the device; they are not authenticated

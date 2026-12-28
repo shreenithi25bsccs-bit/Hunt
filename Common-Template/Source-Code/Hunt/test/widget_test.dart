@@ -791,4 +791,22 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test('saved artwork exports as PNG image bytes', () async {
+    await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    final item = (await MyGalleryStore.load()).single;
+    final png = await ArtworkImageExporter.toPng(item);
+
+    expect(png.take(8), const [137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(png.length, greaterThan(8));
+  });
 }
