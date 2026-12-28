@@ -39,6 +39,18 @@ Future<void> _skipMakeupReflection(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _skipMoodCheckIn(WidgetTester tester) async {
+  expect(find.text('Skip mood'), findsOneWidget);
+  await tester.tap(find.text('Skip mood'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _leaveStudio(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Back'));
+  await tester.pumpAndSettle();
+  await _skipMoodCheckIn(tester);
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -56,6 +68,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     expect(find.text('Drawing Studio'), findsOneWidget);
     expect(find.byTooltip('Violet'), findsOneWidget);
@@ -98,6 +111,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     final canvas = find.byKey(const ValueKey('drawing-canvas'));
     final center = tester.getCenter(canvas);
@@ -113,6 +127,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start new drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     var undoButton = tester.widget<OutlinedButton>(
       find.ancestor(
@@ -122,8 +137,7 @@ void main() {
     );
     expect(undoButton.onPressed, isNull);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     undoButton = tester.widget<OutlinedButton>(
       find.ancestor(
         of: find.text('Undo'),
@@ -139,6 +153,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     final canvas = find.byKey(const ValueKey('drawing-canvas'));
     final center = tester.getCenter(canvas);
@@ -172,6 +187,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     final canvas = find.byKey(const ValueKey('drawing-canvas'));
     final center = tester.getCenter(canvas);
@@ -204,6 +220,9 @@ void main() {
     );
     expect(saveReflectionButton.onPressed, isNotNull);
     await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Activity Completed'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
@@ -241,6 +260,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     expect(find.text('Mandala Studio'), findsOneWidget);
     expect(find.text('Lotus'), findsOneWidget);
@@ -267,6 +287,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     final canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
     await tester.tapAt(canvas.center + Offset(0, -canvas.width * 0.27 * 0.46));
@@ -289,6 +310,9 @@ void main() {
     await tester.tap(find.text('Loved it'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Activity Completed'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
@@ -336,6 +360,7 @@ void main() {
       await _pumpHobbyHuntApp(tester);
       await tester.tap(find.text('Color a mandala'));
       await tester.pumpAndSettle();
+      await _skipMoodCheckIn(tester);
       var canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
       await tester.tapAt(canvas.center);
       await tester.pump();
@@ -345,6 +370,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start new mandala'));
       await tester.pumpAndSettle();
+      await _skipMoodCheckIn(tester);
       expect(find.text('Daisy'), findsOneWidget);
       expect(find.text('0 sections colored'), findsOneWidget);
 
@@ -352,15 +378,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start new mandala'));
       await tester.pumpAndSettle();
+      await _skipMoodCheckIn(tester);
       expect(find.text('Starburst'), findsOneWidget);
       expect(find.text('0 sections colored'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
+      await _leaveStudio(tester);
       expect(find.text('Daisy'), findsOneWidget);
       expect(find.text('0 sections colored'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
+      await _leaveStudio(tester);
       expect(find.text('Lotus'), findsOneWidget);
       expect(find.text('1 section colored'), findsOneWidget);
 
@@ -377,6 +402,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     expect(find.text('Makeup Artist Studio'), findsOneWidget);
     expect(find.byKey(const ValueKey('makeup-face')), findsOneWidget);
@@ -418,6 +444,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     await tester.tap(find.text('Eyeshadow'));
     await tester.ensureVisible(find.byTooltip('Golden'));
@@ -439,6 +466,9 @@ void main() {
     await tester.tap(find.text('Easy'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Activity Completed'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
@@ -488,6 +518,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     await tester.tap(find.text('Lipstick'));
     await tester.ensureVisible(find.byTooltip('Plum'));
@@ -503,6 +534,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start new makeup'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     expect(find.text('Lipstick • Rose'), findsOneWidget);
 
     var face = tester.widget<CustomPaint>(
@@ -513,8 +545,7 @@ void main() {
       const Color(0xFFD66C83),
     );
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     expect(find.text('Lipstick • Plum'), findsOneWidget);
     face = tester.widget<CustomPaint>(
       find.byKey(const ValueKey('makeup-face')),
@@ -536,6 +567,7 @@ void main() {
 
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     final drawingCanvas = find.byKey(const ValueKey('drawing-canvas'));
     final drawingCenter = tester.getCenter(drawingCanvas);
     final gesture = await tester.startGesture(
@@ -560,10 +592,10 @@ void main() {
     expect(savedDrawings, hasLength(2));
     expect(savedDrawings.first, firstDrawing);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     var mandalaCanvas = tester.getRect(
       find.byKey(const ValueKey('mandala-canvas')),
     );
@@ -591,12 +623,12 @@ void main() {
     expect(savedMandalas, hasLength(2));
     expect(savedMandalas.first, firstMandala);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     await tester.ensureVisible(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     await tester.tap(find.text('Eyeshadow'));
     await tester.ensureVisible(find.byTooltip('Golden'));
     await tester.pumpAndSettle();
@@ -703,22 +735,23 @@ void main() {
 
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     expect(find.text('Past drawings'), findsOneWidget);
     expect(find.byType(PreviousArtworkTile), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     await tester.tap(find.text('Color a mandala'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     expect(find.text('Past mandalas'), findsOneWidget);
     expect(find.byType(PreviousArtworkTile), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await _leaveStudio(tester);
     await tester.ensureVisible(find.text('Try a look'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a look'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
     expect(find.text('Past makeup looks'), findsOneWidget);
     expect(find.byType(PreviousArtworkTile), findsOneWidget);
   });
@@ -739,6 +772,7 @@ void main() {
     await _pumpHobbyHuntApp(tester);
     await tester.tap(find.text('Start drawing'));
     await tester.pumpAndSettle();
+    await _skipMoodCheckIn(tester);
 
     final canvas = find.byKey(const ValueKey('drawing-canvas'));
     final center = tester.getCenter(canvas);

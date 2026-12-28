@@ -384,6 +384,35 @@ Future<MoodSession?> _startMoodSession(
   );
 }
 
+class ActivityCompletedDialog extends StatelessWidget {
+  const ActivityCompletedDialog({required this.activity, super.key});
+
+  final String activity;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: Icon(
+        Icons.celebration_rounded,
+        color: Theme.of(context).colorScheme.primary,
+        size: 40,
+      ),
+      title: const Text('Activity Completed'),
+      content: Text(
+        'Well done! You saved your $activity and finished the check-in.',
+        textAlign: TextAlign.center,
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
+
 class ActivityMoodScope extends StatefulWidget {
   const ActivityMoodScope({
     required this.session,
@@ -1041,8 +1070,10 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
         enjoyment: reflection.enjoyment.label,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      await showDialog<void>(
+        context: context,
+        builder: (context) =>
+            const ActivityCompletedDialog(activity: 'drawing'),
       );
     } on Exception catch (error) {
       if (!mounted) return;
@@ -1560,8 +1591,10 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
         enjoyment: reflection.enjoyment.label,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      await showDialog<void>(
+        context: context,
+        builder: (context) =>
+            const ActivityCompletedDialog(activity: 'mandala'),
       );
     } on Exception catch (error) {
       if (!mounted) return;
@@ -2018,8 +2051,10 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
         ease: reflection.ease.label,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      await showDialog<void>(
+        context: context,
+        builder: (context) =>
+            const ActivityCompletedDialog(activity: 'makeup look'),
       );
     } on Exception catch (error) {
       if (!mounted) return;
