@@ -27,6 +27,12 @@ Future<void> _skipDrawingReflection(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _skipMandalaReflection(WidgetTester tester) async {
+  expect(find.text('A quick mandala check-in'), findsOneWidget);
+  await tester.tap(find.text('Skip for now'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -180,8 +186,10 @@ void main() {
     );
     await tester.ensureVisible(find.text('Relaxed'));
     await tester.tap(find.text('Relaxed'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Yes, I did!'));
     await tester.tap(find.text('Yes, I did!'));
+    await tester.pumpAndSettle();
     final saveReflectionButton = tester.widget<FilledButton>(
       find.ancestor(
         of: find.text('Save reflection'),
@@ -260,12 +268,30 @@ void main() {
 
     await tester.tap(find.text('Save mandala'));
     await tester.pumpAndSettle();
+    expect(find.text('A quick mandala check-in'), findsOneWidget);
     expect(
       find.text('Mandala saved to My Gallery. Older creations are safe.'),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Bright'));
+    await tester.tap(find.text('Bright'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Very relaxed'));
+    await tester.tap(find.text('Very relaxed'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Loved it'));
+    await tester.tap(find.text('Loved it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
+    final firstSavedMandala = SavedMandala.fromJson(
+      preferences.getStringList(MandalaGalleryStore.storageKey)!.first,
+    );
+    expect(firstSavedMandala.colorMood, 'Bright');
+    expect(firstSavedMandala.relaxation, 'Very relaxed');
+    expect(firstSavedMandala.enjoyment, 'Loved it');
     expect(
       preferences.getStringList(MandalaGalleryStore.storageKey),
       hasLength(1),
@@ -279,6 +305,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save mandala'));
     await tester.pumpAndSettle();
+    await _skipMandalaReflection(tester);
     preferences = await SharedPreferences.getInstance();
     expect(
       preferences.getStringList(MandalaGalleryStore.storageKey),
@@ -524,6 +551,7 @@ void main() {
     await tester.pump();
 
     await _pressCtrlS(tester);
+    await _skipMandalaReflection(tester);
     var savedMandalas = preferences.getStringList(
       MandalaGalleryStore.storageKey,
     )!;
@@ -536,6 +564,7 @@ void main() {
     await tester.tapAt(mandalaCanvas.center);
     await tester.pump();
     await _pressCtrlS(tester);
+    await _skipMandalaReflection(tester);
     savedMandalas = preferences.getStringList(MandalaGalleryStore.storageKey)!;
     expect(savedMandalas, hasLength(2));
     expect(savedMandalas.first, firstMandala);

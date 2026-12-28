@@ -1190,8 +1190,9 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   Future<void> _saveMandala() async {
     if (_filledSections == 0 || _isSaving) return;
     setState(() => _isSaving = true);
+    late SavedMandala savedMandala;
     try {
-      await MandalaGalleryStore.save(
+      savedMandala = await MandalaGalleryStore.save(
         profileId: widget.profile.id,
         design: _design,
         coloredPetals: List<List<Color?>>.unmodifiable(
@@ -1213,8 +1214,35 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not save your mandala: $error')),
       );
+      return;
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+
+    if (!mounted) return;
+    final reflection = await showDialog<MandalaReflection>(
+      context: context,
+      builder: (context) => const MandalaReflectionDialog(),
+    );
+    if (reflection == null || !mounted) return;
+
+    try {
+      await MandalaGalleryStore.saveReflection(
+        profileId: widget.profile.id,
+        mandalaId: savedMandala.id,
+        colorMood: reflection.colorMood.label,
+        relaxation: reflection.relaxation.label,
+        enjoyment: reflection.enjoyment.label,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Mandala saved, but reflection failed: $error')),
+      );
     }
   }
 
@@ -2287,6 +2315,153 @@ class _DrawingReflectionDialogState extends State<DrawingReflectionDialog> {
   }
 }
 
+enum MandalaColorMood {
+  calm('Calm'),
+  bright('Bright'),
+  playful('Playful'),
+  unsure('Not sure');
+
+  const MandalaColorMood(this.label);
+
+  final String label;
+}
+
+enum MandalaRelaxation {
+  very('Very relaxed'),
+  aLittle('A little'),
+  notMuch('Not much');
+
+  const MandalaRelaxation(this.label);
+
+  final String label;
+}
+
+enum MandalaEnjoyment {
+  loved('Loved it'),
+  some('Somewhat'),
+  notReally('Not really');
+
+  const MandalaEnjoyment(this.label);
+
+  final String label;
+}
+
+class MandalaReflection {
+  const MandalaReflection({
+    required this.colorMood,
+    required this.relaxation,
+    required this.enjoyment,
+  });
+
+  final MandalaColorMood colorMood;
+  final MandalaRelaxation relaxation;
+  final MandalaEnjoyment enjoyment;
+}
+
+class MandalaReflectionDialog extends StatefulWidget {
+  const MandalaReflectionDialog({super.key});
+
+  @override
+  State<MandalaReflectionDialog> createState() =>
+      _MandalaReflectionDialogState();
+}
+
+class _MandalaReflectionDialogState extends State<MandalaReflectionDialog> {
+  MandalaColorMood? _colorMood;
+  MandalaRelaxation? _relaxation;
+  MandalaEnjoyment? _enjoyment;
+
+  Widget _choices<T extends Enum>({
+    required List<T> options,
+    required T? selected,
+    required String Function(T) label,
+    required ValueChanged<T> onSelected,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final option in options)
+          ChoiceChip(
+            label: Text(label(option)),
+            selected: selected == option,
+            onSelected: (_) => onSelected(option),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('A quick mandala check-in'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'How did your color choices feel?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _choices(
+              options: MandalaColorMood.values,
+              selected: _colorMood,
+              label: (option) => option.label,
+              onSelected: (value) => setState(() => _colorMood = value),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'How relaxed did you feel?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _choices(
+              options: MandalaRelaxation.values,
+              selected: _relaxation,
+              label: (option) => option.label,
+              onSelected: (value) => setState(() => _relaxation = value),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'How much did you enjoy it?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _choices(
+              options: MandalaEnjoyment.values,
+              selected: _enjoyment,
+              label: (option) => option.label,
+              onSelected: (value) => setState(() => _enjoyment = value),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Skip for now'),
+        ),
+        FilledButton(
+          onPressed:
+              _colorMood == null || _relaxation == null || _enjoyment == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  MandalaReflection(
+                    colorMood: _colorMood!,
+                    relaxation: _relaxation!,
+                    enjoyment: _enjoyment!,
+                  ),
+                ),
+          child: const Text('Save reflection'),
+        ),
+      ],
+    );
+  }
+}
+
 class MandalaGalleryStore {
   const MandalaGalleryStore._();
 
@@ -2327,6 +2502,45 @@ class MandalaGalleryStore {
       throw Exception('Local storage did not confirm the save.');
     }
     return mandala;
+  }
+
+  static Future<SavedMandala> saveReflection({
+    required String profileId,
+    required String mandalaId,
+    required String colorMood,
+    required String relaxation,
+    required String enjoyment,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final index = records.indexWhere((encoded) {
+      final data = jsonDecode(encoded) as Map<String, dynamic>;
+      return data['id'] == mandalaId &&
+          (data['profileId'] as String? ?? ProfileStore.defaultProfileId) ==
+              profileId;
+    });
+    if (index < 0) {
+      throw StateError('The saved mandala could not be found.');
+    }
+
+    final mandala = SavedMandala.fromJson(records[index]);
+    final updatedMandala = SavedMandala(
+      id: mandala.id,
+      profileId: mandala.profileId,
+      savedAt: mandala.savedAt,
+      design: mandala.design,
+      coloredPetals: mandala.coloredPetals,
+      centerColor: mandala.centerColor,
+      colorMood: colorMood,
+      relaxation: relaxation,
+      enjoyment: enjoyment,
+    );
+    records[index] = updatedMandala.toJson();
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the reflection save.');
+    }
+    return updatedMandala;
   }
 }
 
@@ -2381,6 +2595,9 @@ class SavedMandala {
     required this.design,
     required this.coloredPetals,
     required this.centerColor,
+    this.colorMood,
+    this.relaxation,
+    this.enjoyment,
   });
 
   final String id;
@@ -2389,6 +2606,9 @@ class SavedMandala {
   final MandalaDesign design;
   final List<List<Color?>> coloredPetals;
   final Color? centerColor;
+  final String? colorMood;
+  final String? relaxation;
+  final String? enjoyment;
 
   int get filledSections =>
       coloredPetals.fold(
@@ -2408,6 +2628,9 @@ class SavedMandala {
         [for (final color in ring) color?.toARGB32()],
     ],
     'centerColor': centerColor?.toARGB32(),
+    'colorMood': colorMood,
+    'relaxation': relaxation,
+    'enjoyment': enjoyment,
   });
 
   factory SavedMandala.fromJson(String encoded) {
@@ -2435,6 +2658,9 @@ class SavedMandala {
       centerColor: centerColor == null
           ? null
           : Color((centerColor as num).toInt()),
+      colorMood: data['colorMood'] as String?,
+      relaxation: data['relaxation'] as String?,
+      enjoyment: data['enjoyment'] as String?,
     );
   }
 }
@@ -2936,6 +3162,18 @@ class _ArtworkViewerPageState extends State<ArtworkViewerPage> {
                       child: Text(
                         'Drawing check-in: felt ${item.drawing?.feeling ?? 'not recorded'}; '
                         'enjoyment: ${item.drawing?.enjoyment ?? 'not recorded'}.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  if (item.mandala?.colorMood != null ||
+                      item.mandala?.relaxation != null ||
+                      item.mandala?.enjoyment != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Mandala check-in: colors ${item.mandala?.colorMood ?? 'not recorded'}, '
+                        'relaxation ${item.mandala?.relaxation ?? 'not recorded'}, '
+                        'enjoyment ${item.mandala?.enjoyment ?? 'not recorded'}.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
