@@ -8,8 +8,15 @@ Studio previews lipstick, eyeshadow, and blush on a face template with
 selectable shades, and saves each makeup look separately in My Gallery.
 My Gallery combines all three kinds of saved work in a dated thumbnail grid.
 Each activity also shows recent saves beside the workspace on wide screens and
-in a compact thumbnail strip on smaller screens. New drawing, mandala, and
-makeup sessions open separately, keeping previous designs available.
+in a compact thumbnail strip on smaller screens. Select a thumbnail to open a
+read-only preview; returning to an activity keeps its current canvas unchanged.
+New drawing, mandala, and makeup sessions open separately, keeping previous
+designs available.
+
+Local profiles let people on the same device keep their galleries separate.
+Profiles and artwork are stored on the device; they are not authenticated
+accounts and do not sync between devices. Artwork saved before profiles were
+added remains in the default **Me** profile.
 
 ## Run
 

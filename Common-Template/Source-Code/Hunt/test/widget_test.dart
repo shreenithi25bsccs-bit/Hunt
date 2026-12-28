@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -633,5 +635,160 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Past makeup looks'), findsOneWidget);
     expect(find.byType(PreviousArtworkTile), findsOneWidget);
+  });
+
+  testWidgets('opening a previous drawing keeps the current canvas intact', (
+    tester,
+  ) async {
+    await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(center + const Offset(45, 28));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PreviousArtworkTile).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtworkViewerPage), findsOneWidget);
+    expect(
+      find.text('Read-only preview. Your current canvas is unchanged.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    final undoButton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Undo'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(undoButton.onPressed, isNotNull);
+  });
+
+  test(
+    'artwork is isolated by profile and legacy saves stay with Me',
+    () async {
+      final teacherSession = await ProfileStore.create('Teacher');
+      final teacherId = teacherSession.activeProfile.id;
+
+      await DrawingGalleryStore.save(
+        profileId: ProfileStore.defaultProfileId,
+        canvasSize: const Size(100, 100),
+        strokes: const [],
+      );
+      await DrawingGalleryStore.save(
+        profileId: teacherId,
+        canvasSize: const Size(100, 100),
+        strokes: const [],
+      );
+      await MandalaGalleryStore.save(
+        profileId: ProfileStore.defaultProfileId,
+        design: const MandalaDesign('Lotus', [8, 12, 16]),
+        coloredPetals: [
+          List<Color?>.filled(8, Colors.pink),
+          List<Color?>.filled(12, null),
+          List<Color?>.filled(16, null),
+        ],
+        centerColor: Colors.amber,
+      );
+      await MandalaGalleryStore.save(
+        profileId: teacherId,
+        design: const MandalaDesign('Daisy', [6, 10, 14]),
+        coloredPetals: [
+          List<Color?>.filled(6, Colors.blue),
+          List<Color?>.filled(10, null),
+          List<Color?>.filled(14, null),
+        ],
+        centerColor: Colors.green,
+      );
+      await MakeupGalleryStore.save(
+        profileId: ProfileStore.defaultProfileId,
+        lipstick: Colors.pink,
+        eyeshadow: Colors.deepPurple,
+        blush: Colors.orange,
+      );
+      await MakeupGalleryStore.save(
+        profileId: teacherId,
+        lipstick: Colors.red,
+        eyeshadow: Colors.blue,
+        blush: Colors.pink,
+      );
+
+      final meItems = await MyGalleryStore.load(
+        profileId: ProfileStore.defaultProfileId,
+      );
+      final teacherItems = await MyGalleryStore.load(profileId: teacherId);
+      expect(meItems, hasLength(3));
+      expect(teacherItems, hasLength(3));
+      expect(
+        teacherItems.every(
+          (item) =>
+              item.drawing?.profileId == teacherId ||
+              item.mandala?.profileId == teacherId ||
+              item.makeup?.profileId == teacherId,
+        ),
+        isTrue,
+      );
+
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(DrawingGalleryStore.storageKey, [
+        jsonEncode({
+          'id': 'legacy-drawing',
+          'savedAt': DateTime(2024).toIso8601String(),
+          'canvasWidth': 100,
+          'canvasHeight': 100,
+          'strokes': [],
+        }),
+      ]);
+      final legacyDrawings = await DrawingGalleryStore.load(
+        profileId: ProfileStore.defaultProfileId,
+      );
+      expect(legacyDrawings.single.profileId, ProfileStore.defaultProfileId);
+      expect(await DrawingGalleryStore.load(profileId: teacherId), isEmpty);
+    },
+  );
+
+  testWidgets('gallery artwork opens as a read-only preview', (tester) async {
+    await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(SavedGalleryItemTile).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtworkViewerPage), findsOneWidget);
+    expect(find.text('Drawing'), findsOneWidget);
+    expect(
+      find.text('Read-only preview. Your current canvas is unchanged.'),
+      findsOneWidget,
+    );
   });
 }

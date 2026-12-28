@@ -3,4 +3,8 @@ gir_[BACKSPACE][BACKSPACE]_[BACKSPACE]t_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]
 git_ps[BACKSPACE]ush_origin_man[BACKSPACE]in
 [RSHIFT];[CAPSLOCK]V[CAPSLOCK]iew_i[BACKSPACE]old_artwork[RSHIFT]
 [CAPSLOCK]L[CAPSLOCK]et_users_click_an_old_artwork_to_view_it.[CAPSLOCK]V[CAPSLOCK]iewing_an_old_artwork_should_not_change_the_new_drawing_canvav[BACKSPACE]s.
-git_
+git_add_.
+git_commit_-m_[RSHIFT]'[CAPSLOCK]V[BACKSPACE]C[CAPSLOCK]ommit_16[RSHIFT]'
+git_push_origin_main
+prompt_17[RSHIFT]'[BACKSPACE][RSHIFT];[CAPSLOCK]D[CAPSLOCK]wnload_[CAPSLOCK]A[CAPSLOCK]rtwork_[RSHIFT]
+[CAPSLOCK]A[CAPSLOCK]dd_a_download_option_so_users_can_download_their_saved_artwork_as_an_image_to_their_laptop
