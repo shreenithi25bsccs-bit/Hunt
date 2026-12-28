@@ -1253,6 +1253,12 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
     });
   }
 
+  void _startNewMakeup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (context) => const MakeupArtistPage()),
+    );
+  }
+
   Future<void> _saveLook() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
@@ -1313,6 +1319,15 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                       )
                     : const Icon(Icons.save_outlined),
                 label: Text(_isSaving ? 'Saving…' : 'Save look'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _startNewMakeup,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Start new makeup'),
               ),
             ),
             const SizedBox(height: 12),

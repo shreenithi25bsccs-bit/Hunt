@@ -398,6 +398,54 @@ void main() {
     expect(find.text('Makeup Look'), findsNWidgets(2));
   });
 
+  testWidgets('starting new makeup opens a fresh face and keeps old looks', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.ensureVisible(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try a look'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lipstick'));
+    await tester.ensureVisible(find.byTooltip('Plum'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Plum'));
+    await tester.ensureVisible(find.text('Save look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save look'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Start new makeup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start new makeup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lipstick • Rose'), findsOneWidget);
+
+    var face = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('makeup-face')),
+    );
+    expect(
+      (face.painter! as MakeupFacePainter).lipstick,
+      const Color(0xFFD66C83),
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lipstick • Plum'), findsOneWidget);
+    face = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('makeup-face')),
+    );
+    expect(
+      (face.painter! as MakeupFacePainter).lipstick,
+      const Color(0xFF895A9C),
+    );
+
+    final savedLooks = await MakeupGalleryStore.load();
+    expect(savedLooks, hasLength(1));
+  });
+
   testWidgets('Ctrl+S saves current work in all three studios separately', (
     tester,
   ) async {
