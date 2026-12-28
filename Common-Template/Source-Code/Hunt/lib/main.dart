@@ -1251,6 +1251,8 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 24),
+                  _buildQuizSection(context, session.activeProfile),
+                  const SizedBox(height: 24),
                   Center(
                     child: Text(
                       'No pressure. Just try something you enjoy.',
@@ -1267,6 +1269,126 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
         ),
       ),
     );
+  }
+
+  Widget _buildQuizSection(BuildContext context, UserProfile profile) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('quiz-section'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.quiz_rounded, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                'Quiz',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Six quick questions about your favourite designs, colours, '
+            'decorations, and experience.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<InterestQuizAnswer>>(
+            future: InterestQuizStore.load(profileId: profile.id),
+            builder: (context, snapshot) {
+              final answers = snapshot.data ?? const <InterestQuizAnswer>[];
+              return Column(
+                children: [
+                  for (final quiz in InterestQuizzes.all)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Icon(quiz.icon, size: 20, color: colorScheme.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(quiz.hobby),
+                                if (answers.any(
+                                  (answer) => answer.hobby == quiz.hobby,
+                                ))
+                                  Text(
+                                    'Saved your 6 answers',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: colorScheme.primary,
+                                        ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          FilledButton.tonal(
+                            key: ValueKey('interest-quiz-${quiz.hobby}'),
+                            onPressed: () =>
+                                _openInterestQuiz(context, profile, quiz),
+                            child: const Text('Take quiz'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openInterestQuiz(
+    BuildContext context,
+    UserProfile profile,
+    InterestQuiz quiz,
+  ) async {
+    final answers = await showDialog<List<String>>(
+      context: context,
+      builder: (context) => InterestQuizDialog(quiz: quiz),
+    );
+    if (answers == null || !context.mounted) return;
+    try {
+      await InterestQuizStore.save(
+        profileId: profile.id,
+        hobby: quiz.hobby,
+        answers: answers,
+      );
+      if (!context.mounted) return;
+      setState(() {});
+      await showDialog<void>(
+        context: context,
+        builder: (context) => InterestQuizFeedbackDialog(
+          quiz: quiz,
+          answers: answers,
+        ),
+      );
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save quiz answers: $error')),
+      );
+    }
   }
 }
 
@@ -4603,6 +4725,348 @@ class SavedMakeupPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant SavedMakeupPainter oldDelegate) =>
       oldDelegate.look.id != look.id;
+}
+
+class InterestQuizQuestion {
+  const InterestQuizQuestion(this.prompt, this.options);
+
+  final String prompt;
+  final List<String> options;
+}
+
+class InterestQuiz {
+  const InterestQuiz({
+    required this.hobby,
+    required this.icon,
+    required this.feedback,
+    required this.questions,
+  });
+
+  final String hobby;
+  final IconData icon;
+  final String feedback;
+  final List<InterestQuizQuestion> questions;
+}
+
+class InterestQuizzes {
+  static const dreamRoom = InterestQuiz(
+    hobby: 'Dream Room Designer',
+    icon: Icons.bed_rounded,
+    feedback: 'Your dream room ideas are saved! What a lovely space to imagine.',
+    questions: [
+      InterestQuizQuestion('Which room design do you like most?', [
+        'Cozy reading nook',
+        'Modern minimal room',
+        'Boho creative studio',
+        'Fairytale bedroom',
+      ]),
+      InterestQuizQuestion('Which layout feels best for your room?', [
+        'Soft bed by the window',
+        'Desk and craft corner',
+        'Open floor with rugs',
+        'Loft with hanging lights',
+      ]),
+      InterestQuizQuestion('Which colour palette do you love?', [
+        'Pastel pink and cream',
+        'Calm blue and white',
+        'Warm peach and gold',
+        'Lavender and mint',
+      ]),
+      InterestQuizQuestion('Which accent colour makes you smile?', [
+        'Rose',
+        'Sky blue',
+        'Sunny yellow',
+        'Sage green',
+      ]),
+      InterestQuizQuestion('Which decorations would you add first?', [
+        'String lights and posters',
+        'Potted plants',
+        'Cushions and cozy blankets',
+        'Shelves with keepsakes',
+      ]),
+      InterestQuizQuestion('How was your room designing experience?', [
+        'So fun and easy',
+        'Relaxing',
+        'Creative and inspiring',
+        'I want to design another',
+      ]),
+    ],
+  );
+
+  static const garden = InterestQuiz(
+    hobby: 'Garden Creator',
+    icon: Icons.local_florist_rounded,
+    feedback: 'Your garden favourites are saved! Your garden sounds wonderful.',
+    questions: [
+      InterestQuizQuestion('Which garden design do you like most?', [
+        'Flower cottage garden',
+        'Peaceful zen garden',
+        'Vegetable and herb patch',
+        'Butterfly meadow',
+      ]),
+      InterestQuizQuestion('Which feature would you build first?', [
+        'A winding stone path',
+        'A small pond',
+        'A cozy garden bench',
+        'A raised flower bed',
+      ]),
+      InterestQuizQuestion('Which colours do you love in a garden?', [
+        'Bright pink and yellow',
+        'Soft lavender and white',
+        'Fresh green and coral',
+        'Warm orange and purple',
+      ]),
+      InterestQuizQuestion('Which flower colour makes you happiest?', [
+        'Sunflower yellow',
+        'Rose pink',
+        'Lavender purple',
+        'Daisy white',
+      ]),
+      InterestQuizQuestion('Which decorations suit your garden?', [
+        'Fairy lights',
+        'A little birdhouse',
+        'Painted stepping stones',
+        'Wind chimes',
+      ]),
+      InterestQuizQuestion('How was your garden creating experience?', [
+        'So fun and easy',
+        'Calm and soothing',
+        'Creative and inspiring',
+        'I want to grow more',
+      ]),
+    ],
+  );
+
+  static const cutePet = InterestQuiz(
+    hobby: 'Cute Pet Creator',
+    icon: Icons.pets_rounded,
+    feedback: 'Your cute pet answers are saved! Your pet is full of personality.',
+    questions: [
+      InterestQuizQuestion('Which pet design do you like most?', [
+        'Fluffy kitten',
+        'Playful puppy',
+        'Tiny bunny',
+        'Cuddly hamster',
+      ]),
+      InterestQuizQuestion('Which look would you give your pet first?', [
+        'A cosy little bed',
+        'A bow or bandana',
+        'A tiny sweater',
+        'A sunny play corner',
+      ]),
+      InterestQuizQuestion('Which fur or feather colours do you love?', [
+        'Cream and caramel',
+        'Snowy white',
+        'Grey and silver',
+        'Playful patches',
+      ]),
+      InterestQuizQuestion('Which eye or accessory colour is your favourite?', [
+        'Sparkly blue',
+        'Warm brown',
+        'Soft green',
+        'Rosy pink',
+      ]),
+      InterestQuizQuestion('Which decorations would you add for your pet?', [
+        'Toys and a ball',
+        'A name tag',
+        'A little garden',
+        'A photo wall',
+      ]),
+      InterestQuizQuestion('How was your pet creating experience?', [
+        'So fun and easy',
+        'Super cute and relaxing',
+        'Creative and inspiring',
+        'I want to make another pet',
+      ]),
+    ],
+  );
+
+  static const List<InterestQuiz> all = [dreamRoom, garden, cutePet];
+}
+
+class InterestQuizAnswer {
+  const InterestQuizAnswer({
+    required this.id,
+    required this.profileId,
+    required this.hobby,
+    required this.answers,
+    required this.submittedAt,
+  });
+
+  final String id;
+  final String profileId;
+  final String hobby;
+  final List<String> answers;
+  final DateTime submittedAt;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'profileId': profileId,
+    'hobby': hobby,
+    'answers': answers,
+    'submittedAt': submittedAt.toIso8601String(),
+  });
+
+  factory InterestQuizAnswer.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    return InterestQuizAnswer(
+      id: data['id'] as String,
+      profileId: data['profileId'] as String? ?? ProfileStore.defaultProfileId,
+      hobby: data['hobby'] as String,
+      answers: (data['answers'] as List<dynamic>).cast<String>(),
+      submittedAt: DateTime.parse(data['submittedAt'] as String),
+    );
+  }
+}
+
+class InterestQuizStore {
+  const InterestQuizStore._();
+
+  static const storageKey = 'hobby_hunt_interest_quiz_answers';
+
+  static Future<List<InterestQuizAnswer>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records
+        .map(InterestQuizAnswer.fromJson)
+        .where((answer) => answer.profileId == profileId)
+        .toList();
+  }
+
+  static Future<InterestQuizAnswer> save({
+    required String profileId,
+    required String hobby,
+    required List<String> answers,
+  }) async {
+    final answer = InterestQuizAnswer(
+      id: '${DateTime.now().microsecondsSinceEpoch}-${hobby.hashCode}',
+      profileId: profileId,
+      hobby: hobby,
+      answers: List<String>.unmodifiable(answers),
+      submittedAt: DateTime.now(),
+    );
+    final preferences = await SharedPreferences.getInstance();
+    final records =
+        preferences.getStringList(storageKey) ?? const <String>[];
+    final updated = <String>[...records, answer.toJson()];
+    final saved = await preferences.setStringList(storageKey, updated);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the quiz save.');
+    }
+    return answer;
+  }
+}
+
+class InterestQuizDialog extends StatefulWidget {
+  const InterestQuizDialog({required this.quiz, super.key});
+
+  final InterestQuiz quiz;
+
+  @override
+  State<InterestQuizDialog> createState() => _InterestQuizDialogState();
+}
+
+class _InterestQuizDialogState extends State<InterestQuizDialog> {
+  late List<String?> _answers;
+
+  @override
+  void initState() {
+    super.initState();
+    _answers = List<String?>.filled(widget.quiz.questions.length, null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allAnswered = _answers.every((answer) => answer != null);
+    return AlertDialog(
+      icon: Icon(widget.quiz.icon),
+      title: Text('${widget.quiz.hobby} quiz'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < widget.quiz.questions.length; i++) ...[
+                Text(
+                  '${i + 1}. ${widget.quiz.questions[i].prompt}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final option in widget.quiz.questions[i].options)
+                      ChoiceChip(
+                        label: Text(option),
+                        selected: _answers[i] == option,
+                        onSelected: (_) =>
+                            setState(() => _answers[i] = option),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Skip for now'),
+        ),
+        FilledButton(
+          onPressed: allAnswered
+              ? () => Navigator.pop(context, _answers.cast<String>())
+              : null,
+          child: const Text('Submit quiz'),
+        ),
+      ],
+    );
+  }
+}
+
+class InterestQuizFeedbackDialog extends StatelessWidget {
+  const InterestQuizFeedbackDialog({
+    required this.quiz,
+    required this.answers,
+    super.key,
+  });
+
+  final InterestQuiz quiz;
+  final List<String> answers;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: const Icon(Icons.favorite_rounded),
+      title: const Text('Activity Completed'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(quiz.feedback),
+          const SizedBox(height: 8),
+          Text(
+            'You picked "${answers.first}" and "${answers.last}". '
+            'Your ${answers.length} answers are saved safely in your profile.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
 }
 
 class HobbyProgress {

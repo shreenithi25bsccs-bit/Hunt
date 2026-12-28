@@ -1340,4 +1340,124 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets('six-question interest quizzes save answers per profile', (
+    tester,
+  ) async {
+    await _pumpHobbyHuntApp(tester);
+    expect(find.byKey(const ValueKey('quiz-section')), findsOneWidget);
+    expect(find.text('Quiz'), findsOneWidget);
+    expect(InterestQuizzes.all, hasLength(3));
+    for (final quiz in InterestQuizzes.all) {
+      expect(quiz.questions, hasLength(6));
+    }
+
+    await _tapKey(
+      tester,
+      const ValueKey('interest-quiz-Dream Room Designer'),
+    );
+    expect(find.text('1. Which room design do you like most?'), findsOneWidget);
+    expect(
+      find.text('6. How was your room designing experience?'),
+      findsOneWidget,
+    );
+    var submitButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Submit quiz'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(submitButton.onPressed, isNull);
+
+    for (final choice in const [
+      'Cozy reading nook',
+      'Soft bed by the window',
+      'Pastel pink and cream',
+      'Rose',
+      'String lights and posters',
+      'So fun and easy',
+    ]) {
+      await _tapVisible(tester, choice);
+    }
+    await _tapVisible(tester, 'Submit quiz');
+    expect(find.text('Activity Completed'), findsOneWidget);
+    expect(
+      find.text('Your dream room ideas are saved! What a lovely space to imagine.'),
+      findsOneWidget,
+    );
+    await _tapVisible(tester, 'Done');
+    expect(find.text('Saved your 6 answers'), findsOneWidget);
+
+    final me = (await ProfileStore.loadSession()).activeProfile;
+    var meAnswers = await InterestQuizStore.load(profileId: me.id);
+    expect(meAnswers, hasLength(1));
+    expect(meAnswers.first.hobby, 'Dream Room Designer');
+    expect(meAnswers.first.answers, hasLength(6));
+    expect(meAnswers.first.answers.first, 'Cozy reading nook');
+
+    // Teacher gets a separate quiz space with different answers.
+    await _tapKey(tester, const ValueKey('teacher-try-button'));
+    await _tapVisible(tester, 'Start trying');
+    expect(await InterestQuizStore.load(), hasLength(1));
+    await _tapKey(tester, const ValueKey('interest-quiz-Garden Creator'));
+    expect(find.text('1. Which garden design do you like most?'), findsOneWidget);
+    for (final choice in const [
+      'Peaceful zen garden',
+      'A small pond',
+      'Soft lavender and white',
+      'Lavender purple',
+      'Fairy lights',
+      'Calm and soothing',
+    ]) {
+      await _tapVisible(tester, choice);
+    }
+    await _tapVisible(tester, 'Submit quiz');
+    expect(
+      find.text('Your garden favourites are saved! Your garden sounds wonderful.'),
+      findsOneWidget,
+    );
+    await _tapVisible(tester, 'Done');
+
+    final teacher = (await ProfileStore.loadSession()).activeProfile;
+    expect(teacher.name, 'Teacher');
+    var teacherAnswers = await InterestQuizStore.load(profileId: teacher.id);
+    expect(teacherAnswers, hasLength(1));
+    expect(teacherAnswers.first.hobby, 'Garden Creator');
+    expect(teacherAnswers.first.answers.first, 'Peaceful zen garden');
+    meAnswers = await InterestQuizStore.load(profileId: me.id);
+    expect(meAnswers, hasLength(1));
+    expect(meAnswers.first.hobby, 'Dream Room Designer');
+
+    await _tapKey(tester, const ValueKey('interest-quiz-Cute Pet Creator'));
+    expect(find.text('1. Which pet design do you like most?'), findsOneWidget);
+    for (final choice in const [
+      'Fluffy kitten',
+      'A bow or bandana',
+      'Cream and caramel',
+      'Sparkly blue',
+      'Toys and a ball',
+      'So fun and easy',
+    ]) {
+      await _tapVisible(tester, choice);
+    }
+    await _tapVisible(tester, 'Submit quiz');
+    expect(
+      find.text('Your cute pet answers are saved! Your pet is full of personality.'),
+      findsOneWidget,
+    );
+    await _tapVisible(tester, 'Done');
+
+    // Restart and confirm both profiles' quiz answers remain safe.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _pumpHobbyHuntApp(tester);
+    expect(await InterestQuizStore.load(profileId: me.id), hasLength(1));
+    expect(await InterestQuizStore.load(profileId: teacher.id), hasLength(2));
+    expect(
+      (await InterestQuizStore.load(profileId: teacher.id))
+          .map((answer) => answer.hobby)
+          .toSet(),
+      {'Garden Creator', 'Cute Pet Creator'},
+    );
+  });
 }

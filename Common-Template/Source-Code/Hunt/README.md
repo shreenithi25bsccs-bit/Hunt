@@ -31,6 +31,11 @@ results for each hobby. **Try as Teacher** opens a separate Teacher profile with
 a five-step quick start so a teacher can open a hobby, start a new activity,
 create artwork, save it, and complete the quiz without touching student work.
 
+The **Quiz** section offers separate 6-question feedback interest quizzes for
+**Dream Room Designer**, **Garden Creator**, and **Cute Pet Creator**, covering
+favourite designs, colours, decorations, and user experience. Each profile's
+answers are saved separately and a friendly confirmation appears after submit.
+
 ## Run
 
 ```powershell
