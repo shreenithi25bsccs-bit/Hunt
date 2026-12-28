@@ -96,4 +96,43 @@ void main() {
     await tester.pump();
     expect(find.text('0 sections colored'), findsOneWidget);
   });
+
+  testWidgets('makeup studio previews different products and shades', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.ensureVisible(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try a look'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Makeup Artist Studio'), findsOneWidget);
+    expect(find.byKey(const ValueKey('makeup-face')), findsOneWidget);
+
+    await tester.tap(find.text('Eyeshadow'));
+    await tester.tap(find.byTooltip('Golden'));
+    await tester.pump();
+    expect(find.text('Eyeshadow • Golden'), findsOneWidget);
+
+    var face = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('makeup-face')),
+    );
+    expect(
+      (face.painter! as MakeupFacePainter).eyeshadow,
+      const Color(0xFFD9A842),
+    );
+
+    await tester.tap(find.text('Blush'));
+    await tester.tap(find.byTooltip('Raspberry'));
+    await tester.pump();
+    expect(find.text('Blush • Raspberry'), findsOneWidget);
+
+    face = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('makeup-face')),
+    );
+    expect(
+      (face.painter! as MakeupFacePainter).blush,
+      const Color(0xFFB63F68),
+    );
+  });
 }

@@ -31,3 +31,8 @@ g[BACKSPACE]git_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_4[RSHIFT]'
 gir[BACKSPACE]t_push_origin_main
 prompt_5[RSHIFT];[CAPSLOCK]M[CAPSLOCK]akeup_[CAPSLOCK]A[CAPSLOCK]ritist[RSHIFT]
 [CAPSLOCK][CAPSLOCK]c[BACKSPACE][CAPSLOCK]C[CAPSLOCK]reate_a_fun_[CAPSLOCK]M[CAPSLOCK]akeup_[CAPSLOCK]A[CAPSLOCK]rtist_[CAPSLOCK]S[CAPSLOCK]tudio_with_a_face_template_[BACKSPACE].[CAPSLOCK]L[CAPSLOCK]et_users_try_lipstick,eyeshadow,blush,_and_different_coo[BACKSPACE]lour
+gir[BACKSPACE]t_add_.
+git_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_5[RSHIFT][RSHIFT][RSHIFT][RSHIFT][RSHIFT]'
+git_push_add_[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]origin_main
+prompt_6[RSHIFT];[CAPSLOCK]S[CAPSLOCK]ave_[CAPSLOCK]D[CAPSLOCK]rawing[RSHIFT]
+[CAPSLOCK]A[CAPSLOCK]dd_a_[CAPSLOCK]S[CAPSLOCK]ave_button_to_the_[CAPSLOCK]D[CAPSLOCK]rawing_[CAPSLOCK]P[CAPSLOCK]age[BACKSPACE].[BACKSPACE]e.[CAPSLOCK]W[CAPSLOCK]hen_i_save_my_drawing_[BACKSPACE],keep_it_safely_in_my_gallery_[BACKSPACE].[CAPSLOCK]N[CAPSLOCK]ever_replace_my_old_drawings

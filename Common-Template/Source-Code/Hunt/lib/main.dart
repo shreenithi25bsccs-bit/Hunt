@@ -53,6 +53,14 @@ class HobbyHomePage extends StatelessWidget {
       );
       return;
     }
+    if (activity == 'Makeup Artist') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => const MakeupArtistPage(),
+        ),
+      );
+      return;
+    }
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -165,7 +173,7 @@ class HobbyHomePage extends StatelessWidget {
                           icon: Icons.face_retouching_natural_rounded,
                           color: const Color(0xFFE5F4F0),
                           iconColor: const Color(0xFF347F6D),
-                          actionLabel: 'Coming soon',
+                          actionLabel: 'Try a look',
                           onTap: () => _openActivity(context, 'Makeup Artist'),
                         ),
                       ),
@@ -936,4 +944,380 @@ class MandalaPainter extends CustomPainter {
       oldDelegate.design != design ||
       oldDelegate.coloredPetals != coloredPetals ||
       oldDelegate.centerColor != centerColor;
+}
+
+class MakeupArtistPage extends StatefulWidget {
+  const MakeupArtistPage({super.key});
+
+  @override
+  State<MakeupArtistPage> createState() => _MakeupArtistPageState();
+}
+
+class _MakeupArtistPageState extends State<MakeupArtistPage> {
+  static const _products = <MakeupProduct>[
+    MakeupProduct.lipstick,
+    MakeupProduct.eyeshadow,
+    MakeupProduct.blush,
+  ];
+
+  static const _shades = <MakeupShade>[
+    MakeupShade('Rose', Color(0xFFD66C83)),
+    MakeupShade('Raspberry', Color(0xFFB63F68)),
+    MakeupShade('Coral', Color(0xFFE78369)),
+    MakeupShade('Plum', Color(0xFF895A9C)),
+    MakeupShade('Lavender', Color(0xFF9A83C7)),
+    MakeupShade('Golden', Color(0xFFD9A842)),
+    MakeupShade('Peach', Color(0xFFE9A18B)),
+    MakeupShade('Cocoa', Color(0xFF8A6559)),
+  ];
+
+  static const _defaultColors = <MakeupProduct, Color>{
+    MakeupProduct.lipstick: Color(0xFFD66C83),
+    MakeupProduct.eyeshadow: Color(0xFF9A83C7),
+    MakeupProduct.blush: Color(0xFFE9A18B),
+  };
+
+  MakeupProduct _selectedProduct = _products.first;
+  late Map<MakeupProduct, Color> _productColors;
+
+  @override
+  void initState() {
+    super.initState();
+    _productColors = Map.of(_defaultColors);
+  }
+
+  MakeupShade get _selectedShade => _shades.firstWhere(
+    (shade) => shade.color == _productColors[_selectedProduct],
+  );
+
+  void _resetLook() {
+    setState(() {
+      _productColors = Map.of(_defaultColors);
+      _selectedProduct = _products.first;
+    });
+  }
+
+  Widget _buildControls(BuildContext context) {
+    final selectedColor = _productColors[_selectedProduct]!;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F2FA),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Create a look',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Choose a product', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final product in _products)
+                  ChoiceChip(
+                    label: Text(product.name),
+                    selected: _selectedProduct == product,
+                    onSelected: (_) => setState(() => _selectedProduct = product),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('Choose a color', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: [
+                for (final shade in _shades)
+                  Tooltip(
+                    message: shade.name,
+                    child: Semantics(
+                      button: true,
+                      label: shade.name,
+                      selected: selectedColor == shade.color,
+                      child: InkWell(
+                        onTap: () => setState(
+                          () => _productColors[_selectedProduct] = shade.color,
+                        ),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: shade.color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: selectedColor == shade.color
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Colors.white,
+                              width: selectedColor == shade.color ? 3 : 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_selectedProduct.name} • ${_selectedShade.name}',
+                    key: const ValueKey('makeup-selection'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _resetLook,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Reset'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFace() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8F5),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFEEDFDA)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 18,
+            offset: Offset(0, 7),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = math.min(constraints.maxWidth, constraints.maxHeight);
+          return Center(
+            child: CustomPaint(
+              key: const ValueKey('makeup-face'),
+              size: Size.square(side),
+              painter: MakeupFacePainter(
+                lipstick: _productColors[_products[0]]!,
+                eyeshadow: _productColors[_products[1]]!,
+                blush: _productColors[_products[2]]!,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Makeup Artist Studio'),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 760) {
+                return Row(
+                  children: [
+                    Expanded(child: _buildFace()),
+                    const SizedBox(width: 16),
+                    SizedBox(width: 300, child: _buildControls(context)),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(child: _buildFace()),
+                  const SizedBox(height: 12),
+                  SizedBox(height: 230, child: _buildControls(context)),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum MakeupProduct {
+  lipstick('Lipstick'),
+  eyeshadow('Eyeshadow'),
+  blush('Blush');
+
+  const MakeupProduct(this.name);
+  final String name;
+}
+
+class MakeupShade {
+  const MakeupShade(this.name, this.color);
+
+  final String name;
+  final Color color;
+}
+
+class MakeupFacePainter extends CustomPainter {
+  const MakeupFacePainter({
+    required this.lipstick,
+    required this.eyeshadow,
+    required this.blush,
+  });
+
+  final Color lipstick;
+  final Color eyeshadow;
+  final Color blush;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = math.min(size.width, size.height);
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(side);
+
+    final hairPaint = Paint()..color = const Color(0xFF493846);
+    final skinPaint = Paint()..color = const Color(0xFFF2C9AA);
+    final faceOutline = Paint()
+      ..color = const Color(0xFF9D7161)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.004;
+
+    final shoulders = Path()
+      ..moveTo(-0.31, 0.48)
+      ..quadraticBezierTo(-0.28, 0.34, -0.12, 0.32)
+      ..lineTo(0.12, 0.32)
+      ..quadraticBezierTo(0.28, 0.34, 0.31, 0.48)
+      ..close();
+    canvas.drawPath(shoulders, Paint()..color = const Color(0xFFC9B5D9));
+    canvas.drawRect(
+      Rect.fromCenter(center: const Offset(0, 0.36), width: 0.16, height: 0.18),
+      skinPaint,
+    );
+
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, -0.02), width: 0.68, height: 0.86),
+      hairPaint,
+    );
+
+    final face = Path()
+      ..moveTo(0, -0.37)
+      ..cubicTo(0.20, -0.39, 0.30, -0.19, 0.26, 0.08)
+      ..cubicTo(0.23, 0.27, 0.10, 0.37, 0, 0.39)
+      ..cubicTo(-0.10, 0.37, -0.23, 0.27, -0.26, 0.08)
+      ..cubicTo(-0.30, -0.19, -0.20, -0.39, 0, -0.37)
+      ..close();
+    canvas.drawPath(face, skinPaint);
+    canvas.drawPath(face, faceOutline);
+
+    final shadowPaint = Paint()..color = eyeshadow.withValues(alpha: 0.62);
+    for (final x in const [-0.12, 0.12]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, -0.075),
+          width: 0.15,
+          height: 0.075,
+        ),
+        shadowPaint,
+      );
+    }
+
+    final browPaint = Paint()
+      ..color = const Color(0xFF59433D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.009
+      ..strokeCap = StrokeCap.round;
+    for (final x in const [-0.12, 0.12]) {
+      final brow = Path()
+        ..moveTo(x - 0.065, -0.13)
+        ..quadraticBezierTo(x, -0.17, x + 0.065, -0.13);
+      canvas.drawPath(brow, browPaint);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, -0.075),
+          width: 0.095,
+          height: 0.025,
+        ),
+        Paint()..color = const Color(0xFFFFFDFB),
+      );
+      canvas.drawCircle(
+        Offset(x, -0.075),
+        0.013,
+        Paint()..color = const Color(0xFF493846),
+      );
+    }
+
+    final blushPaint = Paint()..color = blush.withValues(alpha: 0.5);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: const Offset(-0.18, 0.095),
+        width: 0.12,
+        height: 0.065,
+      ),
+      blushPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: const Offset(0.18, 0.095),
+        width: 0.12,
+        height: 0.065,
+      ),
+      blushPaint,
+    );
+
+    final nosePaint = Paint()
+      ..color = const Color(0xFFB47F6F)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.004
+      ..strokeCap = StrokeCap.round;
+    final nose = Path()
+      ..moveTo(0, -0.04)
+      ..quadraticBezierTo(-0.012, 0.07, -0.028, 0.105)
+      ..quadraticBezierTo(0, 0.13, 0.028, 0.105);
+    canvas.drawPath(nose, nosePaint);
+
+    final lips = Path()
+      ..moveTo(-0.09, 0.205)
+      ..cubicTo(-0.055, 0.17, -0.025, 0.18, 0, 0.195)
+      ..cubicTo(0.025, 0.18, 0.055, 0.17, 0.09, 0.205)
+      ..cubicTo(0.06, 0.25, 0.025, 0.255, 0, 0.25)
+      ..cubicTo(-0.025, 0.255, -0.06, 0.25, -0.09, 0.205)
+      ..close();
+    canvas.drawPath(lips, Paint()..color = lipstick);
+    canvas.drawPath(lips, faceOutline);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant MakeupFacePainter oldDelegate) =>
+      oldDelegate.lipstick != lipstick ||
+      oldDelegate.eyeshadow != eyeshadow ||
+      oldDelegate.blush != blush;
 }
