@@ -941,49 +941,7 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
     String activity,
     UserProfile profile,
   ) async {
-    if (!const ['Drawing', 'Mandala Art', 'Makeup Artist'].contains(activity)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('$activity studio is coming soon!'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      return;
-    }
-
-    try {
-      final moodSession = await _startMoodSession(
-        context,
-        profile: profile,
-        activity: activity,
-      );
-      if (!context.mounted || moodSession == null) return;
-      final page = switch (activity) {
-        'Drawing' => DrawingStudioPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-        'Mandala Art' => MandalaArtPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-        'Makeup Artist' => MakeupArtistPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-        _ => throw StateError('Unknown activity: $activity'),
-      };
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => page),
-      );
-    } on Exception catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not start this activity: $error')),
-      );
-    }
+    await openHobbyActivity(context, profile: profile, hobby: activity);
   }
 
   @override
@@ -1206,7 +1164,7 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                   _buildTeacherCard(context, session.activeProfile),
                   const SizedBox(height: 28),
                   Text(
-                    'Choose an activity',
+                    'My hobbies',
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -1215,58 +1173,27 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
                     spacing: 16,
                     runSpacing: 16,
                     children: [
-                      SizedBox(
-                        width: cardWidth,
-                        child: HobbyActivityCard(
-                          title: 'Drawing',
-                          subtitle:
-                              'Sketch, doodle, and see where your ideas go.',
-                          icon: Icons.brush_rounded,
-                          color: const Color(0xFFF0E8FF),
-                          iconColor: const Color(0xFF7850B4),
-                          actionLabel: 'Start drawing',
-                          onTap: () => _openActivity(
-                            context,
-                            'Drawing',
-                            session.activeProfile,
+                      for (final hobby in HobbyCatalog.all)
+                        SizedBox(
+                          width: cardWidth,
+                          child: HobbyActivityCard(
+                            title: hobby.name,
+                            subtitle: hobby.tagline,
+                            icon: hobby.icon,
+                            color: hobby.color,
+                            iconColor: hobby.iconColor,
+                            actionLabel: hobby.actionLabel,
+                            onTap: () => _openActivity(
+                              context,
+                              hobby.name,
+                              session.activeProfile,
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(
-                        width: cardWidth,
-                        child: HobbyActivityCard(
-                          title: 'Mandala Art',
-                          subtitle:
-                              'Make calming patterns, one shape at a time.',
-                          icon: Icons.blur_circular_rounded,
-                          color: const Color(0xFFFFEDE8),
-                          iconColor: const Color(0xFFBD6652),
-                          actionLabel: 'Color a mandala',
-                          onTap: () => _openActivity(
-                            context,
-                            'Mandala Art',
-                            session.activeProfile,
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: cardWidth,
-                        child: HobbyActivityCard(
-                          title: 'Makeup Artist',
-                          subtitle: 'Play with colors and create a look.',
-                          icon: Icons.face_retouching_natural_rounded,
-                          color: const Color(0xFFE5F4F0),
-                          iconColor: const Color(0xFF347F6D),
-                          actionLabel: 'Try a look',
-                          onTap: () => _openActivity(
-                            context,
-                            'Makeup Artist',
-                            session.activeProfile,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
+                  const SizedBox(height: 24),
+                  _buildSevenDayChallengeSection(context, session.activeProfile),
                   const SizedBox(height: 24),
                   _buildHomeNavigation(context),
                   const SizedBox(height: 24),
@@ -1284,6 +1211,117 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
             ),
           ),
         ),
+    );
+  }
+
+  Widget _buildSevenDayChallengeSection(
+    BuildContext context,
+    UserProfile profile,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('seven-day-challenge-section'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.calendar_month_rounded, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                '7-day challenge',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'A new idea each day for all six hobbies. Save your work to '
+            'mark that day complete.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<Object>>(
+            future: Future.wait<Object>([
+              SevenDayChallengeStore.currentDay(),
+              SevenDayChallengeStore.load(profileId: profile.id),
+            ]),
+            builder: (context, snapshot) {
+              final day = snapshot.data?[0] as int? ?? 1;
+              final progress = snapshot.data?[1]
+                      as Map<String, Set<int>>? ??
+                  const <String, Set<int>>{};
+              return Column(
+                children: [
+                  for (final hobby in HobbyCatalog.all) ...[
+                    _buildChallengeRow(
+                      context,
+                      profile: profile,
+                      hobby: hobby.name,
+                      icon: hobby.icon,
+                      day: day,
+                      completedDays: progress[hobby.name] ?? const <int>{},
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChallengeRow(
+    BuildContext context, {
+    required UserProfile profile,
+    required String hobby,
+    required IconData icon,
+    required int day,
+    required Set<int> completedDays,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final challenges = HobbyChallenges.forHobby(hobby);
+    final today = challenges[day - 1];
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: colorScheme.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$hobby · Day $day of 7 (${completedDays.length}/7 done)',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                '${today.title}: ${today.hint}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.tonal(
+          key: ValueKey('challenge-start-$hobby'),
+          onPressed: () => _openActivity(context, hobby, profile),
+          child: const Text('Start'),
+        ),
+      ],
     );
   }
 
@@ -1391,14 +1429,17 @@ class HobbyActivityCard extends StatelessWidget {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Text(
-                    actionLabel,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: iconColor,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(
+                      actionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: iconColor,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   Icon(Icons.arrow_forward_rounded, color: iconColor, size: 20),
                 ],
               ),
@@ -1547,6 +1588,10 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
             ),
           ),
         ),
+      );
+      await SevenDayChallengeStore.completeToday(
+        profileId: widget.profile.id,
+        hobby: 'Drawing',
       );
       if (!mounted) return;
       _previousArtworkKey.currentState?.reload();
@@ -2075,6 +2120,10 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
         ),
         centerColor: _centerColor,
       );
+      await SevenDayChallengeStore.completeToday(
+        profileId: widget.profile.id,
+        hobby: 'Mandala Art',
+      );
       if (!mounted) return;
       _previousArtworkKey.currentState?.reload();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2544,6 +2593,10 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
         lipstick: _productColors[MakeupProduct.lipstick]!,
         eyeshadow: _productColors[MakeupProduct.eyeshadow]!,
         blush: _productColors[MakeupProduct.blush]!,
+      );
+      await SevenDayChallengeStore.completeToday(
+        profileId: widget.profile.id,
+        hobby: 'Makeup Artist',
       );
       if (!mounted) return;
       _previousArtworkKey.currentState?.reload();
@@ -4156,6 +4209,31 @@ void _openArtworkViewer(BuildContext context, GalleryItem item) {
   );
 }
 
+Future<void> downloadGalleryItem(
+  BuildContext context,
+  GalleryItem item,
+) async {
+  try {
+    final bytes = await ArtworkImageExporter.toPng(item);
+    final safeTitle = item.title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-|-$'), '');
+    final savedAt = item.savedAt.toLocal().millisecondsSinceEpoch;
+    final fileName = 'hobbyhunt-$safeTitle-$savedAt.png';
+    await artwork_download.downloadArtworkPng(bytes, fileName);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Downloaded $fileName')),
+    );
+  } on Exception catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not download artwork: $error')),
+    );
+  }
+}
+
 class ArtworkViewerPage extends StatefulWidget {
   const ArtworkViewerPage({required this.item, super.key});
 
@@ -4172,22 +4250,7 @@ class _ArtworkViewerPageState extends State<ArtworkViewerPage> {
     if (_isDownloading) return;
     setState(() => _isDownloading = true);
     try {
-      final bytes = await ArtworkImageExporter.toPng(widget.item);
-      final safeTitle = widget.item.title
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-          .replaceAll(RegExp(r'^-|-$'), '');
-      final savedAt = widget.item.savedAt.toLocal().millisecondsSinceEpoch;
-      final fileName = 'hobbyhunt-$safeTitle-$savedAt.png';
-      await artwork_download.downloadArtworkPng(bytes, fileName);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Downloaded $fileName')));
-    } on Exception catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not download artwork: $error')),
-      );
+      await downloadGalleryItem(context, widget.item);
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -4579,6 +4642,12 @@ class SavedGalleryItemTile extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
+                      IconButton(
+                        key: ValueKey('download-${item.id}'),
+                        tooltip: 'Download',
+                        icon: const Icon(Icons.download_rounded, size: 20),
+                        onPressed: () => downloadGalleryItem(context, item),
                       ),
                     ],
                   ),
@@ -5355,6 +5424,338 @@ class HobbyCatalog {
   );
 }
 
+class HobbyChallenge {
+  const HobbyChallenge(this.title, this.hint);
+
+  final String title;
+  final String hint;
+}
+
+class HobbyStarterList {
+  const HobbyStarterList({
+    required this.hobby,
+    required this.supplies,
+    required this.steps,
+    required this.estimatedCost,
+  });
+
+  final String hobby;
+  final List<String> supplies;
+  final List<String> steps;
+  final String estimatedCost;
+}
+
+class HobbyChallenges {
+  static const sevenDay = <String, List<HobbyChallenge>>{
+    'Drawing': [
+      HobbyChallenge('Starry night sky', 'Draw a moon and a few bright stars.'),
+      HobbyChallenge('Happy little house', 'Add a door, window, and garden.'),
+      HobbyChallenge('Favourite flower', 'Try petals in two different colours.'),
+      HobbyChallenge('Friendly monster', 'Use silly shapes and big eyes.'),
+      HobbyChallenge('Cosy cup of tea', 'Add steam swirls and tiny hearts.'),
+      HobbyChallenge('My dream pet', 'Give it a collar, toy, and name.'),
+      HobbyChallenge('Free drawing day', 'Draw anything you love most.'),
+    ],
+    'Mandala Art': [
+      HobbyChallenge('Sunny centre', 'Start with a warm yellow centre.'),
+      HobbyChallenge('Petal rings', 'Colour every second petal the same.'),
+      HobbyChallenge('Cool blues', 'Use blue and lavender for calm rings.'),
+      HobbyChallenge('Rose glow', 'Fill the centre with soft pink.'),
+      HobbyChallenge('Alternating dots', 'Repeat two colours around the edge.'),
+      HobbyChallenge('Rainbow petals', 'Give each ring a different colour.'),
+      HobbyChallenge('My own mandala', 'Choose any design and colours you like.'),
+    ],
+    'Makeup Artist': [
+      HobbyChallenge('Soft rose glow', 'Try a rose lipstick with light blush.'),
+      HobbyChallenge('Peach sunset', 'Pair peach lips with warm eyeshadow.'),
+      HobbyChallenge('Berry bold', 'Use a plum or berry lipstick.'),
+      HobbyChallenge('Dreamy eyes', 'Focus on shimmery eyeshadow shades.'),
+      HobbyChallenge('Rosy cheeks', 'Blend a natural blush with soft lips.'),
+      HobbyChallenge('Golden hour', 'Mix gold eyeshadow with coral lips.'),
+      HobbyChallenge('My signature look', 'Create a look that feels like you.'),
+    ],
+    'Dream Room Designer': [
+      HobbyChallenge('Reading corner', 'Place a cushion, lamp, and poster.'),
+      HobbyChallenge('Plant paradise', 'Add three plants and a sunny rug.'),
+      HobbyChallenge('Cosy lights', 'Decorate with string lights and cushions.'),
+      HobbyChallenge('Art studio', 'Add a poster, lamp, and creative corner.'),
+      HobbyChallenge('Warm peach room', 'Use peach and cream decorations.'),
+      HobbyChallenge('Calm blue room', 'Try sky and lavender accents.'),
+      HobbyChallenge('My dream room', 'Design the room of your imagination.'),
+    ],
+    'Garden Creator': [
+      HobbyChallenge('Flower bed', 'Plant bright flowers in a row.'),
+      HobbyChallenge('Little fountain', 'Add a fountain and path stones.'),
+      HobbyChallenge('Birdhouse garden', 'Place a birdhouse and a bush.'),
+      HobbyChallenge('Lantern path', 'Line a path with lanterns.'),
+      HobbyChallenge('Pastel blooms', 'Use pink, lavender, and mint flowers.'),
+      HobbyChallenge('Sunny meadow', 'Fill the garden with golden flowers.'),
+      HobbyChallenge('My own garden', 'Mix all your favourite decorations.'),
+    ],
+    'Cute Pet Creator': [
+      HobbyChallenge('Fluffy kitten', 'Give your kitten a bow and a toy.'),
+      HobbyChallenge('Playful puppy', 'Add a ball and a cosy bed.'),
+      HobbyChallenge('Tiny bunny', 'Use cream fur and a little treat.'),
+      HobbyChallenge('Cuddly hamster', 'Add a bed, star, and tiny toy.'),
+      HobbyChallenge('Rainbow pet', 'Try lavender and sky accessories.'),
+      HobbyChallenge('Party pet', 'Decorate with bows and sparkly stars.'),
+      HobbyChallenge('My dream pet', 'Create the cutest pet you can imagine.'),
+    ],
+  };
+
+  static const starters = <String, HobbyStarterList>{
+    'Drawing': HobbyStarterList(
+      hobby: 'Drawing',
+      supplies: [
+        'Pencil — Rs 10',
+        'Eraser — Rs 5',
+        'Sharpener — Rs 5',
+        'Colour pencils (12 shades) — Rs 60',
+        'A4 drawing paper — Rs 5',
+      ],
+      estimatedCost: 'Rs 85',
+      steps: [
+        'Pick a colour and brush size.',
+        'Draw a simple shape first.',
+        'Add small details and shading.',
+        'Save your drawing, then take the Drawing quiz.',
+      ],
+    ),
+    'Mandala Art': HobbyStarterList(
+      hobby: 'Mandala Art',
+      supplies: [
+        'Mandala pattern sheet — Rs 10',
+        'Fine liner pen — Rs 20',
+        'Colour gel pens (set) — Rs 80',
+        'Pastel colours — Rs 50',
+        'A4 paper — Rs 5',
+      ],
+      estimatedCost: 'Rs 165',
+      steps: [
+        'Choose a pattern such as Lotus or Daisy.',
+        'Tap petals to colour them.',
+        'Change the centre colour to finish.',
+        'Save your mandala, then take the Mandala Art quiz.',
+      ],
+    ),
+    'Makeup Artist': HobbyStarterList(
+      hobby: 'Makeup Artist',
+      supplies: [
+        'Lipstick — Rs 120',
+        'Eyeshadow palette — Rs 180',
+        'Blush — Rs 100',
+        'Makeup brush — Rs 60',
+        'Face template sheet — Rs 10',
+      ],
+      estimatedCost: 'Rs 470',
+      steps: [
+        'Pick a lipstick shade.',
+        'Add eyeshadow and blush.',
+        'Try a second look with different colours.',
+        'Save your look, then take the Makeup Artist quiz.',
+      ],
+    ),
+    'Dream Room Designer': HobbyStarterList(
+      hobby: 'Dream Room Designer',
+      supplies: [
+        'Cushion — Rs 150',
+        'Table lamp — Rs 250',
+        'Plant pot — Rs 120',
+        'Poster — Rs 60',
+        'String lights — Rs 180',
+      ],
+      estimatedCost: 'Rs 760',
+      steps: [
+        'Choose a decoration and colour.',
+        'Tap the room canvas to place it.',
+        'Add a few more decorations.',
+        'Save your room, then take the Dream Room Designer quiz.',
+      ],
+    ),
+    'Garden Creator': HobbyStarterList(
+      hobby: 'Garden Creator',
+      supplies: [
+        'Flower seeds — Rs 40',
+        'Small bush — Rs 80',
+        'Path stones — Rs 100',
+        'Birdhouse — Rs 250',
+        'Garden lantern — Rs 180',
+      ],
+      estimatedCost: 'Rs 650',
+      steps: [
+        'Pick a flower or garden feature.',
+        'Tap the garden canvas to place it.',
+        'Add colours and decorations.',
+        'Save your garden, then take the Garden Creator quiz.',
+      ],
+    ),
+    'Cute Pet Creator': HobbyStarterList(
+      hobby: 'Cute Pet Creator',
+      supplies: [
+        'Soft toy — Rs 120',
+        'Bow or bandana — Rs 50',
+        'Cosy pet bed — Rs 250',
+        'Treat pack — Rs 60',
+        'Play ball — Rs 40',
+      ],
+      estimatedCost: 'Rs 520',
+      steps: [
+        'Choose a decoration and colour.',
+        'Tap the pet canvas to place it.',
+        'Give your pet a playful look.',
+        'Save your pet, then take the Cute Pet Creator quiz.',
+      ],
+    ),
+  };
+
+  static List<HobbyChallenge> forHobby(String hobby) =>
+      sevenDay[hobby] ?? sevenDay.values.first;
+
+  static HobbyStarterList starterFor(String hobby) =>
+      starters[hobby] ?? starters.values.first;
+}
+
+class SevenDayChallengeStore {
+  const SevenDayChallengeStore._();
+
+  static const progressKey = 'hobby_hunt_seven_day_challenges';
+  static const startKey = 'hobby_hunt_seven_day_challenge_start';
+
+  static Future<DateTime> startDate() async {
+    final preferences = await SharedPreferences.getInstance();
+    final stored = preferences.getString(startKey);
+    if (stored != null) return DateTime.parse(stored);
+    final now = DateTime.now();
+    await preferences.setString(startKey, now.toIso8601String());
+    return now;
+  }
+
+  static Future<int> currentDay() async {
+    final start = (await startDate()).toDateOnly();
+    final today = DateTime.now().toDateOnly();
+    return (today.difference(start).inDays.abs() % 7) + 1;
+  }
+
+  static Future<Map<String, Set<int>>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final encoded = preferences.getString(progressKey);
+    final result = <String, Set<int>>{};
+    if (encoded == null) return result;
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    final profileData = data[profileId] as Map<String, dynamic>?;
+    if (profileData == null) return result;
+    for (final entry in profileData.entries) {
+      result[entry.key] = (entry.value as List<dynamic>)
+          .map((day) => (day as num).toInt())
+          .toSet();
+    }
+    return result;
+  }
+
+  static Future<void> setDay({
+    required String profileId,
+    required String hobby,
+    required int day,
+    required bool completed,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final encoded = preferences.getString(progressKey);
+    final data = encoded == null
+        ? <String, dynamic>{}
+        : jsonDecode(encoded) as Map<String, dynamic>;
+    final profileData =
+        (data[profileId] as Map<String, dynamic>? ?? <String, dynamic>{});
+    final days = (profileData[hobby] as List<dynamic>? ?? <int>[])
+        .map((value) => (value as num).toInt())
+        .toSet();
+    if (completed) {
+      days.add(day);
+    } else {
+      days.remove(day);
+    }
+    profileData[hobby] = days.toList()..sort();
+    data[profileId] = profileData;
+    await preferences.setString(progressKey, jsonEncode(data));
+  }
+
+  static Future<void> complete({
+    required String profileId,
+    required String hobby,
+    required int day,
+  }) =>
+      setDay(profileId: profileId, hobby: hobby, day: day, completed: true);
+
+  static Future<void> completeToday({
+    required String profileId,
+    required String hobby,
+  }) async {
+    final day = await currentDay();
+    await complete(profileId: profileId, hobby: hobby, day: day);
+  }
+}
+
+extension on DateTime {
+  DateTime toDateOnly() => DateTime(year, month, day);
+}
+
+Future<void> openHobbyActivity(
+  BuildContext context, {
+  required UserProfile profile,
+  required String hobby,
+}) async {
+  if (!HobbyCatalog.all.any((item) => item.name == hobby)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$hobby studio is coming soon!')),
+    );
+    return;
+  }
+  try {
+    if (hobby == 'Dream Room Designer' ||
+        hobby == 'Garden Creator' ||
+        hobby == 'Cute Pet Creator') {
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) =>
+              SceneCreatorPage(profile: profile, hobby: hobby),
+        ),
+      );
+      return;
+    }
+    final moodSession = await _startMoodSession(
+      context,
+      profile: profile,
+      activity: hobby,
+    );
+    if (!context.mounted || moodSession == null) return;
+    final Widget page = switch (hobby) {
+      'Drawing' => DrawingStudioPage(
+        profile: profile,
+        moodSession: moodSession,
+      ),
+      'Mandala Art' => MandalaArtPage(
+        profile: profile,
+        moodSession: moodSession,
+      ),
+      _ => MakeupArtistPage(
+        profile: profile,
+        moodSession: moodSession,
+      ),
+    };
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (context) => page),
+    );
+  } on Exception catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not start this activity: $error')),
+    );
+  }
+}
+
 class HobbyQuizAttempt {
   const HobbyQuizAttempt({
     required this.id,
@@ -5814,6 +6215,10 @@ class _SceneCreatorPageState extends State<SceneCreatorPage> {
         hobby: widget.hobby,
         placements: _placements,
       );
+      await SevenDayChallengeStore.completeToday(
+        profileId: widget.profile.id,
+        hobby: widget.hobby,
+      );
       if (!mounted) return;
       await openHobbyQuiz(
         context,
@@ -5904,80 +6309,103 @@ class _SceneCreatorPageState extends State<SceneCreatorPage> {
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final wide = constraints.maxWidth >= 820;
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: wide ? 3 : 1,
-                            child: GestureDetector(
-                              onTapUp: (details) {
-                                final box = context.findRenderObject() as RenderBox?;
-                                if (box != null) {
-                                  _place(details.localPosition, box.size);
-                                }
-                              },
-                              child: Container(
-                                key: const ValueKey('scene-canvas'),
-                                height: wide ? 420 : 320,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(18),
-                                  child: CustomPaint(
-                                    painter: ScenePainter(
-                                      hobby: widget.hobby,
-                                      placements: _placements,
-                                      showGuides: true,
-                                    ),
-                                    child: const SizedBox.expand(),
-                                  ),
-                                ),
+                      final canvas = GestureDetector(
+                        onTapUp: (details) {
+                          final box = context.findRenderObject() as RenderBox?;
+                          if (box != null) {
+                            _place(details.localPosition, box.size);
+                          }
+                        },
+                        child: Container(
+                          key: const ValueKey('scene-canvas'),
+                          height: wide ? 420 : 320,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: CustomPaint(
+                              painter: ScenePainter(
+                                hobby: widget.hobby,
+                                placements: _placements,
+                                showGuides: true,
                               ),
+                              child: const SizedBox.expand(),
                             ),
                           ),
-                          if (wide) ...[
+                        ),
+                      );
+                      final actions = Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _isSaving || _placements.isEmpty
+                                ? null
+                                : _save,
+                            icon: const Icon(Icons.save_rounded),
+                            label: Text('Save $_shortLabel'),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _startNew,
+                            icon: const Icon(Icons.add_rounded),
+                            label: Text('Start new $_shortLabel'),
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton.tonal(
+                            onPressed: () => openHobbyQuiz(
+                              context,
+                              profile: widget.profile,
+                              quiz: _quiz,
+                            ),
+                            child: Text('Take $_shortLabel quiz'),
+                          ),
+                        ],
+                      );
+                      if (wide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 3, child: canvas),
                             const SizedBox(width: 14),
                             SizedBox(
                               width: 220,
                               height: 420,
-                              child: PreviousArtworkPanel(
-                                profileId: widget.profile.id,
-                                type: GalleryArtworkType.scene,
-                                horizontal: false,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  actions,
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'Your past creations',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Expanded(
+                                    child: PreviousArtworkPanel(
+                                      profileId: widget.profile.id,
+                                      type: GalleryArtworkType.scene,
+                                      horizontal: false,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          canvas,
+                          const SizedBox(height: 14),
+                          actions,
                         ],
                       );
                     },
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _startNew,
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text('Start new $_shortLabel'),
-                      ),
-                      FilledButton.icon(
-                        onPressed: _isSaving || _placements.isEmpty
-                            ? null
-                            : _save,
-                        icon: const Icon(Icons.save_rounded),
-                        label: Text('Save $_shortLabel'),
-                      ),
-                      FilledButton.tonal(
-                        onPressed: () => openHobbyQuiz(
-                          context,
-                          profile: widget.profile,
-                          quiz: _quiz,
-                        ),
-                        child: Text('Take $_shortLabel quiz'),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -6248,12 +6676,13 @@ class HobbiesPage extends StatelessWidget {
                         SizedBox(
                           width: cardWidth,
                           child: HobbyActivityCard(
+                            key: ValueKey('starter-${hobby.name}'),
                             title: hobby.name,
                             subtitle: hobby.tagline,
                             icon: hobby.icon,
                             color: hobby.color,
                             iconColor: hobby.iconColor,
-                            actionLabel: 'Explore hobby',
+                            actionLabel: '7-day challenge & starter list',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (context) => HobbyDetailPage(
@@ -6276,7 +6705,7 @@ class HobbiesPage extends StatelessWidget {
   }
 }
 
-class HobbyDetailPage extends StatelessWidget {
+class HobbyDetailPage extends StatefulWidget {
   const HobbyDetailPage({
     required this.profile,
     required this.hobby,
@@ -6286,47 +6715,50 @@ class HobbyDetailPage extends StatelessWidget {
   final UserProfile profile;
   final HobbyInfo hobby;
 
-  Future<void> _startActivity(BuildContext context) async {
-    if (hobby.name == 'Drawing' ||
-        hobby.name == 'Mandala Art' ||
-        hobby.name == 'Makeup Artist') {
-      final moodSession = await _startMoodSession(
-        context,
-        profile: profile,
-        activity: hobby.name,
+  @override
+  State<HobbyDetailPage> createState() => _HobbyDetailPageState();
+}
+
+class _HobbyDetailPageState extends State<HobbyDetailPage> {
+  late Future<Map<String, Set<int>>> _challengeProgress;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    setState(() {
+      _challengeProgress = SevenDayChallengeStore.load(
+        profileId: widget.profile.id,
       );
-      if (moodSession == null || !context.mounted) return;
-      final Widget page = switch (hobby.name) {
-        'Drawing' => DrawingStudioPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-        'Mandala Art' => MandalaArtPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-        _ => MakeupArtistPage(
-          profile: profile,
-          moodSession: moodSession,
-        ),
-      };
-      if (!context.mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => page),
-      );
-      return;
-    }
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            SceneCreatorPage(profile: profile, hobby: hobby.name),
-      ),
+    });
+  }
+
+  Future<void> _toggleDay(int day, bool? value) async {
+    await SevenDayChallengeStore.setDay(
+      profileId: widget.profile.id,
+      hobby: widget.hobby.name,
+      day: day,
+      completed: value ?? false,
     );
+    if (mounted) _reload();
+  }
+
+  Future<void> _startActivity(BuildContext context) async {
+    await openHobbyActivity(
+      context,
+      profile: widget.profile,
+      hobby: widget.hobby.name,
+    );
+    if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = widget.profile;
+    final hobby = widget.hobby;
     final quiz = HobbyQuizzes.byHobby(hobby.name);
     return Scaffold(
       appBar: AppBar(
@@ -6341,9 +6773,11 @@ class HobbyDetailPage extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Container(
                   key: const ValueKey('hobby-detail-card'),
                   padding: const EdgeInsets.all(20),
@@ -6367,11 +6801,103 @@ class HobbyDetailPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
+                Card(
+                  key: const ValueKey('seven-day-plan-card'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FutureBuilder<Map<String, Set<int>>>(
+                      future: _challengeProgress,
+                      builder: (context, snapshot) {
+                        final completed =
+                            snapshot.data?[hobby.name] ?? const <int>{};
+                        final challenges =
+                            HobbyChallenges.forHobby(hobby.name);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${hobby.name} 7-day challenge '
+                              '(${completed.length}/7 done)',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Tick the box for each day you complete.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            for (var i = 0; i < challenges.length; i++)
+                              CheckboxListTile(
+                                key: ValueKey(
+                                  'challenge-${hobby.name}-day-${i + 1}',
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                                value: completed.contains(i + 1),
+                                onChanged: (value) =>
+                                    _toggleDay(i + 1, value),
+                                title: Text(
+                                  'Day ${i + 1}: ${challenges[i].title}',
+                                ),
+                                subtitle: Text(challenges[i].hint),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  key: const ValueKey('starter-list-card'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${hobby.name} starter list',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'What you need:',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        for (final supply
+                            in HobbyChallenges.starterFor(hobby.name).supplies)
+                          Text('• $supply'),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Estimated starter cost: '
+                          '${HobbyChallenges.starterFor(hobby.name).estimatedCost}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'How to start:',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        for (final step
+                            in HobbyChallenges.starterFor(hobby.name).steps)
+                          Text('• $step'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
                 FilledButton.icon(
                   key: const ValueKey('hobby-start-activity'),
                   onPressed: () => _startActivity(context),
                   icon: const Icon(Icons.add_circle_outline_rounded),
-                  label: const Text('Start new activity'),
+                  label: Text(hobby.actionLabel),
                 ),
                 const SizedBox(height: 10),
                 FilledButton.tonalIcon(
@@ -6407,7 +6933,8 @@ class HobbyDetailPage extends StatelessWidget {
                   icon: const Icon(Icons.bar_chart_rounded),
                   label: const Text('See my progress'),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -6603,12 +7130,14 @@ class HobbyProgress {
     required this.name,
     required this.completedActivities,
     required this.savedArtworks,
+    required this.challengeDays,
     required this.quizResults,
   });
 
   final String name;
   final int completedActivities;
   final int savedArtworks;
+  final int challengeDays;
   final List<String> quizResults;
 
   String get latestQuiz =>
@@ -6629,6 +7158,8 @@ class ProgressStore {
     final interestAnswers = await InterestQuizStore.load(profileId: profileId);
     final quizAttempts =
         await HobbyQuizAttemptStore.load(profileId: profileId);
+    final challengeDays =
+        await SevenDayChallengeStore.load(profileId: profileId);
     final preferences = await SharedPreferences.getInstance();
     final records =
         preferences.getStringList(MoodTrackerStore.storageKey) ??
@@ -6649,6 +7180,7 @@ class ProgressStore {
           completedSessions: completedSessions,
           interestAnswers: interestAnswers,
           quizAttempts: quizAttempts,
+          challengeDays: challengeDays[hobby] ?? const <int>{},
         ),
     ];
   }
@@ -6659,6 +7191,7 @@ class ProgressStore {
     required List<MoodSession> completedSessions,
     required List<InterestQuizAnswer> interestAnswers,
     required List<HobbyQuizAttempt> quizAttempts,
+    required Set<int> challengeDays,
   }) {
     int savedArtworks = 0;
     final quizResults = <String>[];
@@ -6728,6 +7261,7 @@ class ProgressStore {
       name: hobby,
       completedActivities: math.max(sessionCount, savedArtworks),
       savedArtworks: savedArtworks,
+      challengeDays: challengeDays.length,
       quizResults: quizResults,
     );
   }
@@ -6867,6 +7401,10 @@ class _ProgressPageState extends State<ProgressPage> {
                                   'Completed: ${entry.completedActivities} · '
                                   'Saved artworks: ${entry.savedArtworks} · '
                                   'Attended quizzes: ${entry.attendedQuizzes}',
+                                ),
+                                Text(
+                                  '7-day challenge: ${entry.challengeDays}/7 days',
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 const SizedBox(height: 6),
                                 Text(

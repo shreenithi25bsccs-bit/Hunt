@@ -31,10 +31,19 @@ results for each hobby. **Try as Teacher** opens a separate Teacher profile with
 a five-step quick start so a teacher can open a hobby, start a new activity,
 create artwork, save it, and complete the quiz without touching student work.
 
-The **Quiz** section offers separate 6-question feedback interest quizzes for
-**Dream Room Designer**, **Garden Creator**, and **Cute Pet Creator**, covering
-favourite designs, colours, decorations, and user experience. Each profile's
-answers are saved separately and a friendly confirmation appears after submit.
+The app is organized into six pages: **Home**, **Hobbies**, **Gallery**,
+**Journal**, **Quiz**, and **Progress**. The Hobbies page offers all six hobbies:
+**Drawing**, **Mandala Art**, **Makeup Artist**, **Dream Room Designer**,
+**Garden Creator**, and **Cute Pet Creator**. Choosing a hobby opens its own
+activity and quiz; saved creations from all six hobbies appear in My Gallery,
+and the Journal stores personal notes and moods.
+
+The **Quiz** page offers separate 6-question feedback quizzes for all six
+hobbies, covering favourite designs, colours, decorations, and user experience.
+Each profile's answers are saved separately and a friendly "Activity Completed"
+confirmation appears after submit. The **Progress** page shows, for every hobby,
+completed activities, saved artworks, attended quizzes, latest quiz result, and
+whether the hobby is completed.
 
 ## Run
 

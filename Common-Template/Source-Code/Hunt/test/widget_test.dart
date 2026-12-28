@@ -68,6 +68,18 @@ Future<void> _completeQuiz(WidgetTester tester, List<String> choices) async {
   await _tapVisible(tester, 'Done');
 }
 
+Future<void> _completeInterestQuiz(
+  WidgetTester tester,
+  List<String> choices,
+) async {
+  for (final choice in choices) {
+    await _tapVisible(tester, choice);
+  }
+  await _tapVisible(tester, 'Submit quiz');
+  expect(find.text('Activity Completed'), findsOneWidget);
+  await _tapVisible(tester, 'Done');
+}
+
 Future<void> _tapActivity(WidgetTester tester, String label) async {
   final finder = find.text(label);
   await tester.ensureVisible(finder);
@@ -1516,7 +1528,8 @@ void main() {
       expect(card, findsOneWidget);
     }
     await _tapTab(tester, 'Home');
-    expect(find.text('Choose an activity'), findsOneWidget);
+    expect(find.text('My hobbies'), findsOneWidget);
+    expect(find.text('7-day challenge'), findsWidgets);
   });
 
   testWidgets('drawing hobby flow: save, gallery, quiz, progress and journal', (
@@ -1524,13 +1537,9 @@ void main() {
   ) async {
     await _pumpHobbyHuntApp(tester);
     await _tapKey(tester, const ValueKey('nav-hobbies'));
-    await tester.ensureVisible(find.text('Explore hobby').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Explore hobby').first);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('hobby-detail-card')), findsOneWidget);
-    expect(find.text('Take Drawing quiz'), findsOneWidget);
-
+    await _tapKey(tester, const ValueKey('starter-Drawing'));
+    expect(find.byKey(const ValueKey('seven-day-plan-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('starter-list-card')), findsOneWidget);
     await _tapKey(tester, const ValueKey('hobby-start-activity'));
     await _skipMoodCheckIn(tester);
     await _drawOnCanvas(tester);
@@ -1543,10 +1552,11 @@ void main() {
     await _tapTab(tester, 'Gallery');
     expect(find.byType(SavedGalleryItemTile), findsOneWidget);
     expect(find.text('Drawing'), findsWidgets);
+    expect(find.byTooltip('Download'), findsOneWidget);
 
     await _tapTab(tester, 'Quiz');
     await _tapKey(tester, const ValueKey('interest-quiz-Drawing'));
-    await _completeQuiz(
+    await _completeInterestQuiz(
       tester,
       const [
         'Cozy doodles',
@@ -1568,7 +1578,7 @@ void main() {
     expect(
       find.descendant(
         of: drawingCard,
-        matching: find.text('Attended quizzes: 2'),
+        matching: find.textContaining('Attended quizzes: 2'),
       ),
       findsOneWidget,
     );
@@ -1597,12 +1607,7 @@ void main() {
   ) async {
     await _pumpHobbyHuntApp(tester);
     await _tapKey(tester, const ValueKey('nav-hobbies'));
-    await tester.ensureVisible(find.text('Explore hobby').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Explore hobby').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Cute Pet Creator'), findsWidgets);
-
+    await _tapKey(tester, const ValueKey('starter-Cute Pet Creator'));
     await _tapKey(tester, const ValueKey('hobby-start-activity'));
     expect(find.byKey(const ValueKey('scene-canvas')), findsOneWidget);
     final canvas = tester.getCenter(find.byKey(const ValueKey('scene-canvas')));
@@ -1611,7 +1616,7 @@ void main() {
     expect(find.text('1 decoration placed'), findsOneWidget);
 
     await _tapVisible(tester, 'Save pet');
-    await _completeQuiz(
+    await _completeInterestQuiz(
       tester,
       const [
         'Fluffy kitten',
@@ -1633,6 +1638,8 @@ void main() {
 
     await _tapTab(tester, 'Progress');
     final petCard = find.byKey(const ValueKey('progress-Cute Pet Creator'));
+    await tester.scrollUntilVisible(petCard, 300);
+    await tester.pumpAndSettle();
     expect(
       find.descendant(of: petCard, matching: find.text('Completed')),
       findsOneWidget,
@@ -1640,7 +1647,68 @@ void main() {
     expect(
       find.descendant(
         of: petCard,
-        matching: find.text('Saved artworks: 1'),
+        matching: find.textContaining('Saved artworks: 1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('starter lists and 7-day challenges for all six hobbies', (
+    tester,
+  ) async {
+    expect(HobbyCatalog.all, hasLength(6));
+    for (final hobby in HobbyCatalog.all) {
+      expect(HobbyChallenges.forHobby(hobby.name), hasLength(7));
+      expect(HobbyChallenges.starterFor(hobby.name).supplies, isNotEmpty);
+      expect(HobbyChallenges.starterFor(hobby.name).steps, isNotEmpty);
+      expect(
+        HobbyQuizzes.byHobby(hobby.name).questions,
+        hasLength(6),
+      );
+    }
+
+    await _pumpHobbyHuntApp(tester);
+    expect(find.byKey(const ValueKey('seven-day-challenge-section')), findsOneWidget);
+    for (final hobby in HobbyCatalog.all) {
+      expect(
+        find.byKey(ValueKey('challenge-start-${hobby.name}')),
+        findsOneWidget,
+      );
+    }
+
+    await _tapTab(tester, 'Hobbies');
+    await _tapKey(tester, const ValueKey('starter-Mandala Art'));
+    expect(find.byKey(const ValueKey('seven-day-plan-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('starter-list-card')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('challenge-Mandala Art-day-7')),
+      findsOneWidget,
+    );
+    await _tapKey(tester, const ValueKey('challenge-Mandala Art-day-1'));
+    expect((await SevenDayChallengeStore.load())['Mandala Art'], contains(1));
+
+    await _tapKey(tester, const ValueKey('hobby-start-activity'));
+    await _skipMoodCheckIn(tester);
+    final canvas = tester.getRect(find.byKey(const ValueKey('mandala-canvas')));
+    await tester.tapAt(canvas.center + Offset(0, -canvas.width * 0.27 * 0.46));
+    await tester.pump();
+    await _tapVisible(tester, 'Save mandala');
+    await _completeQuiz(
+      tester,
+      const ['Bright', 'Very relaxed', 'Loved it'],
+    );
+    await _leaveStudio(tester);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    final progress = await SevenDayChallengeStore.load();
+    expect(progress['Mandala Art'], contains(1));
+    await _tapTab(tester, 'Progress');
+    final mandalaCard = find.byKey(const ValueKey('progress-Mandala Art'));
+    expect(
+      find.descendant(
+        of: mandalaCard,
+        matching: find.textContaining('7-day challenge: 1/7 days'),
       ),
       findsOneWidget,
     );
