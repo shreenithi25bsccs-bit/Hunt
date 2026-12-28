@@ -2,10 +2,23 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const HobbyHuntApp());
+}
+
+Widget _withCtrlSSave({
+  required Widget child,
+  required VoidCallback onSave,
+}) {
+  return CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.keyS, control: true): onSave,
+    },
+    child: Focus(autofocus: true, child: child),
+  );
 }
 
 class HobbyHuntApp extends StatelessWidget {
@@ -586,7 +599,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return _withCtrlSSave(
+      onSave: _saveDrawing,
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',
@@ -632,6 +647,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
             },
           ),
         ),
+      ),
       ),
     );
   }
