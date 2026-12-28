@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const HobbyHuntApp());
@@ -111,6 +113,16 @@ class HobbyHomePage extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Saved drawings',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => const DrawingGalleryPage(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.collections_bookmark_outlined),
                       ),
                     ],
                   ),
@@ -297,9 +309,11 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
   ];
 
   final List<DrawingStroke> _strokes = [];
+  final GlobalKey _canvasBoundaryKey = GlobalKey();
   Color _selectedColor = _colors.first.color;
   double _brushSize = 6;
   bool _isErasing = false;
+  bool _isSaving = false;
   int? _activePointer;
   DrawingStroke? _activeStroke;
 
@@ -362,6 +376,45 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     }
   }
 
+  Future<void> _saveDrawing() async {
+    if (_strokes.isEmpty || _isSaving) return;
+
+    final renderObject = _canvasBoundaryKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The drawing canvas is not ready yet.')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      await DrawingGalleryStore.save(
+        canvasSize: renderObject.size,
+        strokes: List<DrawingStroke>.unmodifiable(
+          _strokes.map(
+            (stroke) => DrawingStroke(
+              color: stroke.color,
+              width: stroke.width,
+              points: List<Offset>.unmodifiable(stroke.points),
+            ),
+          ),
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved to your gallery. Older drawings are safe.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save your drawing: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Widget _buildControls(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -380,6 +433,21 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
               'Your tools',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _strokes.isEmpty || _isSaving ? null : _saveDrawing,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_isSaving ? 'Saving…' : 'Save drawing'),
               ),
             ),
             const SizedBox(height: 14),
@@ -507,9 +575,14 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
         onPointerMove: _extendStroke,
         onPointerUp: _finishStroke,
         onPointerCancel: _finishStroke,
-        child: CustomPaint(
-          painter: DrawingCanvasPainter(List<DrawingStroke>.unmodifiable(_strokes)),
-          child: const SizedBox.expand(),
+        child: RepaintBoundary(
+          key: _canvasBoundaryKey,
+          child: CustomPaint(
+            painter: DrawingCanvasPainter(
+              List<DrawingStroke>.unmodifiable(_strokes),
+            ),
+            child: const SizedBox.expand(),
+          ),
         ),
       ),
     );
@@ -526,6 +599,17 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
         ),
         title: const Text('Drawing Studio'),
         centerTitle: false,
+        actions: [
+          IconButton(
+            tooltip: 'Saved drawings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const DrawingGalleryPage(),
+              ),
+            ),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -1320,4 +1404,313 @@ class MakeupFacePainter extends CustomPainter {
       oldDelegate.lipstick != lipstick ||
       oldDelegate.eyeshadow != eyeshadow ||
       oldDelegate.blush != blush;
+}
+
+class DrawingGalleryStore {
+  const DrawingGalleryStore._();
+
+  static const storageKey = 'hobby_hunt.saved_drawings';
+
+  static Future<List<SavedDrawing>> load() async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records.map(SavedDrawing.fromJson).toList();
+  }
+
+  static Future<SavedDrawing> save({
+    required Size canvasSize,
+    required List<DrawingStroke> strokes,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final savedAt = DateTime.now();
+    final drawing = SavedDrawing(
+      id: '${savedAt.microsecondsSinceEpoch}-${records.length}',
+      savedAt: savedAt,
+      canvasWidth: canvasSize.width,
+      canvasHeight: canvasSize.height,
+      strokes: strokes,
+    );
+
+    records.add(drawing.toJson());
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the save.');
+    }
+    return drawing;
+  }
+}
+
+class SavedDrawing {
+  const SavedDrawing({
+    required this.id,
+    required this.savedAt,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.strokes,
+  });
+
+  final String id;
+  final DateTime savedAt;
+  final double canvasWidth;
+  final double canvasHeight;
+  final List<DrawingStroke> strokes;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'savedAt': savedAt.toIso8601String(),
+    'canvasWidth': canvasWidth,
+    'canvasHeight': canvasHeight,
+    'strokes': [
+      for (final stroke in strokes)
+        {
+          'color': stroke.color.toARGB32(),
+          'width': stroke.width,
+          'points': [
+            for (final point in stroke.points) [point.dx, point.dy],
+          ],
+        },
+    ],
+  });
+
+  factory SavedDrawing.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    final canvasWidth = (data['canvasWidth'] as num).toDouble();
+    final canvasHeight = (data['canvasHeight'] as num).toDouble();
+    if (canvasWidth <= 0 || canvasHeight <= 0) {
+      throw const FormatException('Saved drawing has invalid canvas dimensions.');
+    }
+
+    final rawStrokes = data['strokes'] as List<dynamic>;
+    return SavedDrawing(
+      id: data['id'] as String,
+      savedAt: DateTime.parse(data['savedAt'] as String),
+      canvasWidth: canvasWidth,
+      canvasHeight: canvasHeight,
+      strokes: [
+        for (final rawStroke in rawStrokes)
+          _decodeStroke(rawStroke as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  static DrawingStroke _decodeStroke(Map<String, dynamic> data) {
+    final rawPoints = data['points'] as List<dynamic>;
+    return DrawingStroke(
+      color: Color((data['color'] as num).toInt()),
+      width: (data['width'] as num).toDouble(),
+      points: [
+        for (final rawPoint in rawPoints)
+          Offset(
+            (rawPoint as List<dynamic>)[0] as double,
+            rawPoint[1] as double,
+          ),
+      ],
+    );
+  }
+}
+
+class DrawingGalleryPage extends StatefulWidget {
+  const DrawingGalleryPage({super.key});
+
+  @override
+  State<DrawingGalleryPage> createState() => _DrawingGalleryPageState();
+}
+
+class _DrawingGalleryPageState extends State<DrawingGalleryPage> {
+  late Future<List<SavedDrawing>> _drawings;
+
+  @override
+  void initState() {
+    super.initState();
+    _drawings = DrawingGalleryStore.load();
+  }
+
+  void _reload() {
+    setState(() => _drawings = DrawingGalleryStore.load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Drawing Gallery'),
+      ),
+      body: FutureBuilder<List<SavedDrawing>>(
+        future: _drawings,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline_rounded, size: 40),
+                    const SizedBox(height: 12),
+                    const Text('Your saved drawings could not be loaded.'),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${snapshot.error}',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final drawings = snapshot.data!.reversed.toList();
+          if (drawings.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.collections_bookmark_outlined,
+                      size: 54,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Your gallery is ready',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('Save a drawing and it will appear here.'),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: drawings.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => SavedDrawingTile(
+              drawing: drawings[index],
+              key: ValueKey('saved-drawing-${drawings[index].id}'),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class SavedDrawingTile extends StatelessWidget {
+  const SavedDrawingTile({required this.drawing, super.key});
+
+  final SavedDrawing drawing;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = drawing.savedAt.toLocal();
+    final dateLabel =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')} '
+        '${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}';
+
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: Color(0xFFE8E1EC)),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 120,
+              height: 120,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE8E1EC)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: CustomPaint(
+                    painter: SavedDrawingPainter(drawing),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Saved drawing',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    dateLabel,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SavedDrawingPainter extends CustomPainter {
+  const SavedDrawingPainter(this.drawing);
+
+  final SavedDrawing drawing;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scaleX = size.width / drawing.canvasWidth;
+    final scaleY = size.height / drawing.canvasHeight;
+    final scale = math.min(scaleX, scaleY);
+    final scaledStrokes = [
+      for (final stroke in drawing.strokes)
+        DrawingStroke(
+          color: stroke.color,
+          width: stroke.width * scale,
+          points: [
+            for (final point in stroke.points)
+              Offset(point.dx * scaleX, point.dy * scaleY),
+          ],
+        ),
+    ];
+    DrawingCanvasPainter(scaledStrokes).paint(canvas, size);
+  }
+
+  @override
+  bool shouldRepaint(covariant SavedDrawingPainter oldDelegate) =>
+      oldDelegate.drawing.id != drawing.id;
 }
