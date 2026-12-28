@@ -21,6 +21,43 @@ Future<void> _pumpHobbyHuntApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapVisible(WidgetTester tester, String label) async {
+  final finder = find.text(label);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapKey(WidgetTester tester, Key key) async {
+  final finder = find.byKey(key);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _drawOnCanvas(WidgetTester tester) async {
+  final canvas = find.byKey(const ValueKey('drawing-canvas'));
+  final center = tester.getCenter(canvas);
+  final gesture = await tester.startGesture(
+    center,
+    kind: PointerDeviceKind.mouse,
+  );
+  await gesture.moveTo(center + const Offset(45, 28));
+  await gesture.up();
+  await tester.pump();
+}
+
+Future<void> _completeQuiz(WidgetTester tester, List<String> choices) async {
+  for (final choice in choices) {
+    await _tapVisible(tester, choice);
+  }
+  await _tapVisible(tester, 'Save reflection');
+  expect(find.text('Activity Completed'), findsOneWidget);
+  await _tapVisible(tester, 'Done');
+}
+
 Future<void> _tapActivity(WidgetTester tester, String label) async {
   final finder = find.text(label);
   await tester.ensureVisible(finder);
@@ -1196,6 +1233,111 @@ void main() {
     expect(
       savedDates,
       contains(DateTime(yesterday.year, yesterday.month, yesterday.day)),
+    );
+  });
+
+  testWidgets('full check: save, new drawing, teacher, old art, Ctrl+S, quizzes',
+      (tester) async {
+    await _pumpHobbyHuntApp(tester);
+
+    // 1. Save my drawing and complete its quiz.
+    await _tapActivity(tester, 'Start drawing');
+    await _skipMoodCheckIn(tester);
+    await _drawOnCanvas(tester);
+    await _tapVisible(tester, 'Save drawing');
+    await _completeQuiz(tester, const ['Relaxed', 'Yes, I did!']);
+    var myDrawings = await DrawingGalleryStore.load();
+    expect(myDrawings, hasLength(1));
+    expect(myDrawings.first.feeling, 'Relaxed');
+    expect(myDrawings.first.enjoyment, 'Yes, I did!');
+
+    // 2. Start a new drawing; old canvas stays available; save with Ctrl+S.
+    await _tapVisible(tester, 'Start new drawing');
+    await _skipMoodCheckIn(tester);
+    await _drawOnCanvas(tester);
+    await _pressCtrlS(tester);
+    await _skipDrawingReflection(tester);
+    myDrawings = await DrawingGalleryStore.load();
+    expect(myDrawings, hasLength(2));
+    await _leaveStudio(tester);
+    await _leaveStudio(tester);
+
+    // 3. Open old artworks in My Gallery and read-only preview.
+    await tester.ensureVisible(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedGalleryItemTile), findsNWidgets(2));
+    await tester.tap(find.byType(SavedGalleryItemTile).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtworkViewerPage), findsOneWidget);
+    expect(
+      find.text('Read-only preview. Your current canvas is unchanged.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    // 4. Switch to Teacher, save artwork with Ctrl+S and complete quiz.
+    await _tapKey(tester, const ValueKey('teacher-try-button'));
+    expect(find.text('Welcome, Teacher!'), findsOneWidget);
+    await _tapVisible(tester, 'Start trying');
+    await _tapActivity(tester, 'Start drawing');
+    await _skipMoodCheckIn(tester);
+    await _drawOnCanvas(tester);
+    await _pressCtrlS(tester);
+    await _completeQuiz(tester, const ['Happy', 'Yes, I did!']);
+    await _leaveStudio(tester);
+    final teacher = (await ProfileStore.loadSession()).activeProfile;
+    expect(teacher.name, 'Teacher');
+    expect(
+      await DrawingGalleryStore.load(profileId: teacher.id),
+      hasLength(1),
+    );
+
+    // 5. Switch back to Me and verify my saved work is untouched.
+    await _tapKey(tester, const ValueKey('switch-to-me-button'));
+    expect(await DrawingGalleryStore.load(), hasLength(2));
+
+    // 6. Complete mandala and makeup quizzes with Ctrl+S saves.
+    await _tapActivity(tester, 'Color a mandala');
+    await _skipMoodCheckIn(tester);
+    final mandalaCanvas = tester.getRect(
+      find.byKey(const ValueKey('mandala-canvas')),
+    );
+    await tester.tapAt(mandalaCanvas.center);
+    await tester.pump();
+    await _pressCtrlS(tester);
+    await _completeQuiz(
+      tester,
+      const ['Bright', 'Very relaxed', 'Loved it'],
+    );
+    await _leaveStudio(tester);
+
+    await _tapActivity(tester, 'Try a look');
+    await _skipMoodCheckIn(tester);
+    await _pressCtrlS(tester);
+    await _completeQuiz(tester, const ['Yes!', 'Easy']);
+    await _leaveStudio(tester);
+
+    // 7. Restart the app and verify all work survived for both profiles.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _pumpHobbyHuntApp(tester);
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedGalleryItemTile), findsNWidgets(4));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(await DrawingGalleryStore.load(), hasLength(2));
+    expect(await MandalaGalleryStore.load(), hasLength(1));
+    expect(await MakeupGalleryStore.load(), hasLength(1));
+    expect(
+      await DrawingGalleryStore.load(profileId: teacher.id),
+      hasLength(1),
     );
   });
 }
