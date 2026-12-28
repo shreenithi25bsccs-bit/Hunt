@@ -1,30 +1,76 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hobby_hunt/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('home shows the three HobbyHunt activities', (tester) async {
+    await tester.pumpWidget(const HobbyHuntApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Drawing'), findsOneWidget);
+    expect(find.text('Mandala Art'), findsOneWidget);
+    expect(find.text('Makeup Artist'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('drawing studio accepts mouse strokes and can undo them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drawing Studio'), findsOneWidget);
+    expect(find.byTooltip('Violet'), findsOneWidget);
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(center + const Offset(45, 28));
+    await gesture.up();
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final undoButton = tester.widget<OutlinedButton>(
+      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+    );
+    expect(undoButton.onPressed, isNotNull);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+
+    final disabledUndoButton = tester.widget<OutlinedButton>(
+      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+    );
+    expect(disabledUndoButton.onPressed, isNull);
+  });
+
+  testWidgets('clear asks for confirmation before removing the drawing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+
+    final canvas = find.byKey(const ValueKey('drawing-canvas'));
+    final center = tester.getCenter(canvas);
+    final gesture = await tester.startGesture(center);
+    await gesture.moveTo(center + const Offset(30, 20));
+    await gesture.up();
+    await tester.pump();
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start fresh?'), findsOneWidget);
+
+    await tester.tap(find.text('Clear canvas'));
+    await tester.pumpAndSettle();
+
+    final undoButton = tester.widget<OutlinedButton>(
+      find.ancestor(of: find.text('Undo'), matching: find.byType(OutlinedButton)),
+    );
+    expect(undoButton.onPressed, isNull);
   });
 }

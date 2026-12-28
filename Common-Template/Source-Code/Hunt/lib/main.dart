@@ -1,122 +1,606 @@
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const HobbyHuntApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class HobbyHuntApp extends StatelessWidget {
+  const HobbyHuntApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    const seedColor = Color(0xFF8A5CC2);
+
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'HobbyHunt',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: seedColor,
+          surface: const Color(0xFFFFFBFF),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFFFFBFF),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFFFFBFF),
+          surfaceTintColor: Colors.transparent,
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const HobbyHomePage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class HobbyHomePage extends StatelessWidget {
+  const HobbyHomePage({super.key});
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+  void _openActivity(BuildContext context, String activity) {
+    if (activity == 'Drawing') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => const DrawingStudioPage(),
+        ),
+      );
+      return;
+    }
+    if (activity == 'Mandala Art') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => const MandalaArtPage(),
+        ),
+      );
+      return;
+    }
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$activity studio is coming soon!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final width = MediaQuery.sizeOf(context).width;
+    final cardWidth = width >= 980
+        ? 300.0
+        : width >= 680
+        ? (width - 72) / 2
+        : width - 40;
+
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'HobbyHunt',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 34),
+                  Text(
+                    'A little creativity goes a long way.',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Pick something fun and make it your own.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    'Choose an activity',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      SizedBox(
+                        width: cardWidth,
+                        child: HobbyActivityCard(
+                          title: 'Drawing',
+                          subtitle: 'Sketch, doodle, and see where your ideas go.',
+                          icon: Icons.brush_rounded,
+                          color: const Color(0xFFF0E8FF),
+                          iconColor: const Color(0xFF7850B4),
+                          actionLabel: 'Start drawing',
+                          onTap: () => _openActivity(context, 'Drawing'),
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: HobbyActivityCard(
+                          title: 'Mandala Art',
+                          subtitle: 'Make calming patterns, one shape at a time.',
+                          icon: Icons.blur_circular_rounded,
+                          color: const Color(0xFFFFEDE8),
+                          iconColor: const Color(0xFFBD6652),
+                          actionLabel: 'Color a mandala',
+                          onTap: () => _openActivity(context, 'Mandala Art'),
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: HobbyActivityCard(
+                          title: 'Makeup Artist',
+                          subtitle: 'Play with colors and create a look.',
+                          icon: Icons.face_retouching_natural_rounded,
+                          color: const Color(0xFFE5F4F0),
+                          iconColor: const Color(0xFF347F6D),
+                          actionLabel: 'Coming soon',
+                          onTap: () => _openActivity(context, 'Makeup Artist'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Center(
+                    child: Text(
+                      'No pressure. Just try something you enjoy.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+    );
+  }
+}
+
+class HobbyActivityCard extends StatelessWidget {
+  const HobbyActivityCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.iconColor,
+    required this.actionLabel,
+    required this.onTap,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final Color iconColor;
+  final String actionLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      color: color,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, color: iconColor, size: 27),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFF57515D),
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Text(
+                    actionLabel,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: iconColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(Icons.arrow_forward_rounded, color: iconColor, size: 20),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DrawingStudioPage extends StatefulWidget {
+  const DrawingStudioPage({super.key});
+
+  @override
+  State<DrawingStudioPage> createState() => _DrawingStudioPageState();
+}
+
+class _DrawingStudioPageState extends State<DrawingStudioPage> {
+  static const _colors = <DrawingColor>[
+    DrawingColor('Violet', Color(0xFF7850B4)),
+    DrawingColor('Coral', Color(0xFFE97867)),
+    DrawingColor('Blue', Color(0xFF4A83C5)),
+    DrawingColor('Green', Color(0xFF4D9A78)),
+    DrawingColor('Sunshine', Color(0xFFE5AF3B)),
+    DrawingColor('Ink', Color(0xFF34303A)),
+  ];
+
+  final List<DrawingStroke> _strokes = [];
+  Color _selectedColor = _colors.first.color;
+  double _brushSize = 6;
+  bool _isErasing = false;
+  int? _activePointer;
+  DrawingStroke? _activeStroke;
+
+  void _startStroke(PointerEvent event) {
+    if (_activePointer != null) return;
+
+    _activePointer = event.pointer;
+    final stroke = DrawingStroke(
+      color: _isErasing ? Colors.white : _selectedColor,
+      width: _isErasing ? 22 : _brushSize,
+      points: [event.localPosition],
+    );
+    setState(() {
+      _strokes.add(stroke);
+      _activeStroke = stroke;
+    });
+  }
+
+  void _extendStroke(PointerEvent event) {
+    if (event.pointer != _activePointer || _activeStroke == null) return;
+    setState(() => _activeStroke!.points.add(event.localPosition));
+  }
+
+  void _finishStroke(PointerEvent event) {
+    if (event.pointer != _activePointer) return;
+    _activePointer = null;
+    _activeStroke = null;
+  }
+
+  void _undo() {
+    if (_strokes.isEmpty) return;
+    setState(() => _strokes.removeLast());
+  }
+
+  Future<void> _clearCanvas() async {
+    if (_strokes.isEmpty) return;
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Start fresh?'),
+        content: const Text('This will clear everything on your canvas.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep drawing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear canvas'),
+          ),
+        ],
+      ),
+    );
+    if (shouldClear == true && mounted) {
+      setState(() {
+        _strokes.clear();
+        _activePointer = null;
+        _activeStroke = null;
+      });
+    }
+  }
+
+  Widget _buildControls(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F2FA),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: SingleChildScrollView(
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('You have pushed the button this many times:'),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Your tools',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('Pick a color', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final option in _colors)
+                  Tooltip(
+                    message: option.name,
+                    child: Semantics(
+                      button: true,
+                      label: option.name,
+                      selected: _selectedColor == option.color && !_isErasing,
+                      child: InkWell(
+                        onTap: () => setState(() {
+                          _selectedColor = option.color;
+                          _isErasing = false;
+                        }),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: option.color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _selectedColor == option.color && !_isErasing
+                                  ? colorScheme.onSurface
+                                  : Colors.white,
+                              width: _selectedColor == option.color && !_isErasing
+                                  ? 3
+                                  : 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Text(
+                  'Brush size',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const Spacer(),
+                Text('${_brushSize.round()} px'),
+              ],
+            ),
+            Slider(
+              key: const ValueKey('brush-size-slider'),
+              min: 2,
+              max: 24,
+              divisions: 11,
+              value: _brushSize,
+              label: '${_brushSize.round()} px',
+              onChanged: (value) => setState(() {
+                _brushSize = value;
+                _isErasing = false;
+              }),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Tooltip(
+                  message: 'Undo',
+                  child: OutlinedButton.icon(
+                    onPressed: _strokes.isEmpty ? null : _undo,
+                    icon: const Icon(Icons.undo_rounded, size: 18),
+                    label: const Text('Undo'),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _isErasing = !_isErasing),
+                  icon: Icon(
+                    _isErasing ? Icons.brush_rounded : Icons.auto_fix_high_rounded,
+                    size: 18,
+                  ),
+                  label: Text(_isErasing ? 'Drawing' : 'Eraser'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: _isErasing
+                        ? colorScheme.secondaryContainer
+                        : null,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _clearCanvas,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Clear'),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+
+  Widget _buildCanvas() {
+    return Container(
+      key: const ValueKey('drawing-canvas-frame'),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE8E1EC)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 18,
+            offset: Offset(0, 7),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Listener(
+        key: const ValueKey('drawing-canvas'),
+        onPointerDown: _startStroke,
+        onPointerMove: _extendStroke,
+        onPointerUp: _finishStroke,
+        onPointerCancel: _finishStroke,
+        child: CustomPaint(
+          painter: DrawingCanvasPainter(List<DrawingStroke>.unmodifiable(_strokes)),
+          child: const SizedBox.expand(),
+        ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Drawing Studio'),
+        centerTitle: false,
+      ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 760) {
+                return Row(
+                  children: [
+                    Expanded(child: _buildCanvas()),
+                    const SizedBox(width: 16),
+                    SizedBox(width: 280, child: _buildControls(context)),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(child: _buildCanvas()),
+                  const SizedBox(height: 12),
+                  SizedBox(height: 218, child: _buildControls(context)),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DrawingColor {
+  const DrawingColor(this.name, this.color);
+
+  final String name;
+  final Color color;
+}
+
+class DrawingStroke {
+  DrawingStroke({
+    required this.color,
+    required this.width,
+    required this.points,
+  });
+
+  final Color color;
+  final double width;
+  final List<Offset> points;
+}
+
+class DrawingCanvasPainter extends CustomPainter {
+  const DrawingCanvasPainter(this.strokes);
+
+  final List<DrawingStroke> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+
+      final paint = Paint()
+        ..color = stroke.color
+        ..strokeWidth = stroke.width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke;
+
+      if (stroke.points.length == 1) {
+        canvas.drawCircle(
+          stroke.points.first,
+          stroke.width / 2,
+          Paint()..color = stroke.color,
+        );
+        continue;
+      }
+
+      final path = Path()..moveTo(stroke.points.first.dx, stroke.points.first.dy);
+      for (final point in stroke.points.skip(1)) {
+        path.lineTo(point.dx, point.dy);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant DrawingCanvasPainter oldDelegate) =>
+      oldDelegate.strokes != strokes;
 }
