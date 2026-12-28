@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -169,6 +170,281 @@ class ProfileStore {
   }
 }
 
+enum HobbyMood {
+  happy('Happy'),
+  calm('Calm'),
+  normal('Normal'),
+  bored('Bored'),
+  tired('Tired');
+
+  const HobbyMood(this.label);
+
+  final String label;
+}
+
+class MoodCheckInAnswer {
+  const MoodCheckInAnswer(this.mood);
+
+  final HobbyMood? mood;
+}
+
+class MoodSession {
+  const MoodSession({
+    required this.id,
+    required this.profileId,
+    required this.activity,
+    required this.startedAt,
+    required this.beforeMood,
+    this.endedAt,
+    this.afterMood,
+  });
+
+  final String id;
+  final String profileId;
+  final String activity;
+  final DateTime startedAt;
+  final HobbyMood? beforeMood;
+  final DateTime? endedAt;
+  final HobbyMood? afterMood;
+
+  String toJson() => jsonEncode({
+    'id': id,
+    'profileId': profileId,
+    'activity': activity,
+    'startedAt': startedAt.toIso8601String(),
+    'beforeMood': beforeMood?.name,
+    'endedAt': endedAt?.toIso8601String(),
+    'afterMood': afterMood?.name,
+  });
+
+  factory MoodSession.fromJson(String encoded) {
+    final data = jsonDecode(encoded) as Map<String, dynamic>;
+    final beforeMoodName = data['beforeMood'] as String?;
+    final afterMoodName = data['afterMood'] as String?;
+    return MoodSession(
+      id: data['id'] as String,
+      profileId: data['profileId'] as String,
+      activity: data['activity'] as String,
+      startedAt: DateTime.parse(data['startedAt'] as String),
+      beforeMood: beforeMoodName == null
+          ? null
+          : HobbyMood.values.byName(beforeMoodName),
+      endedAt: data['endedAt'] == null
+          ? null
+          : DateTime.parse(data['endedAt'] as String),
+      afterMood: afterMoodName == null
+          ? null
+          : HobbyMood.values.byName(afterMoodName),
+    );
+  }
+}
+
+class MoodTrackerStore {
+  const MoodTrackerStore._();
+
+  static const storageKey = 'hobby_hunt.mood_sessions';
+
+  static Future<MoodSession> start({
+    required String profileId,
+    required String activity,
+    required HobbyMood? beforeMood,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final startedAt = DateTime.now();
+    final session = MoodSession(
+      id: '${startedAt.microsecondsSinceEpoch}-${records.length}',
+      profileId: profileId,
+      activity: activity,
+      startedAt: startedAt,
+      beforeMood: beforeMood,
+    );
+    records.add(session.toJson());
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) throw Exception('Local storage did not confirm the mood log.');
+    return session;
+  }
+
+  static Future<MoodSession> complete({
+    required String profileId,
+    required String sessionId,
+    required HobbyMood? afterMood,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final index = records.indexWhere((encoded) {
+      final data = jsonDecode(encoded) as Map<String, dynamic>;
+      return data['id'] == sessionId && data['profileId'] == profileId;
+    });
+    if (index < 0) throw StateError('The mood session could not be found.');
+
+    final session = MoodSession.fromJson(records[index]);
+    final completed = MoodSession(
+      id: session.id,
+      profileId: session.profileId,
+      activity: session.activity,
+      startedAt: session.startedAt,
+      beforeMood: session.beforeMood,
+      endedAt: DateTime.now(),
+      afterMood: afterMood,
+    );
+    records[index] = completed.toJson();
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) throw Exception('Local storage did not confirm the mood log.');
+    return completed;
+  }
+
+  static Future<List<MoodSession>> load({
+    String profileId = ProfileStore.defaultProfileId,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? const <String>[];
+    return records
+        .map(MoodSession.fromJson)
+        .where((session) => session.profileId == profileId)
+        .toList();
+  }
+}
+
+class MoodCheckInDialog extends StatefulWidget {
+  const MoodCheckInDialog({
+    required this.activity,
+    required this.phase,
+    super.key,
+  });
+
+  final String activity;
+  final String phase;
+
+  @override
+  State<MoodCheckInDialog> createState() => _MoodCheckInDialogState();
+}
+
+class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
+  HobbyMood? _selectedMood;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('${widget.phase} ${widget.activity.toLowerCase()}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('How are you feeling right now?'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final mood in HobbyMood.values)
+                ChoiceChip(
+                  label: Text(mood.label),
+                  selected: _selectedMood == mood,
+                  onSelected: (_) => setState(() => _selectedMood = mood),
+                ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, const MoodCheckInAnswer(null)),
+          child: const Text('Skip mood'),
+        ),
+        FilledButton(
+          onPressed: _selectedMood == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  MoodCheckInAnswer(_selectedMood),
+                ),
+          child: Text(widget.phase == 'Before' ? 'Start activity' : 'Finish'),
+        ),
+      ],
+    );
+  }
+}
+
+Future<MoodSession?> _startMoodSession(
+  BuildContext context, {
+  required UserProfile profile,
+  required String activity,
+}) async {
+  final answer = await showDialog<MoodCheckInAnswer>(
+    context: context,
+    builder: (context) =>
+        MoodCheckInDialog(activity: activity, phase: 'Before'),
+  );
+  if (answer == null || !context.mounted) return null;
+  return MoodTrackerStore.start(
+    profileId: profile.id,
+    activity: activity,
+    beforeMood: answer.mood,
+  );
+}
+
+class ActivityMoodScope extends StatefulWidget {
+  const ActivityMoodScope({
+    required this.session,
+    required this.child,
+    super.key,
+  });
+
+  final MoodSession? session;
+  final Widget child;
+
+  @override
+  State<ActivityMoodScope> createState() => _ActivityMoodScopeState();
+}
+
+class _ActivityMoodScopeState extends State<ActivityMoodScope> {
+  bool _allowPop = false;
+  bool _isCompleting = false;
+
+  Future<void> _completeSession() async {
+    final session = widget.session;
+    if (session == null || _isCompleting) return;
+    _isCompleting = true;
+
+    final answer = await showDialog<MoodCheckInAnswer>(
+      context: context,
+      builder: (context) =>
+          MoodCheckInDialog(activity: session.activity, phase: 'After'),
+    );
+    if (!mounted) return;
+
+    try {
+      await MoodTrackerStore.complete(
+        profileId: session.profileId,
+        sessionId: session.id,
+        afterMood: answer?.mood,
+      );
+      if (!mounted) return;
+      setState(() => _allowPop = true);
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) Navigator.of(context).pop();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() => _isCompleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save your mood check-in: $error')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<Object?>(
+      canPop: widget.session == null || _allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_completeSession());
+      },
+      child: widget.child,
+    );
+  }
+}
+
 class HobbyHomePage extends StatefulWidget {
   const HobbyHomePage({super.key});
 
@@ -239,44 +515,54 @@ class _HobbyHomePageState extends State<HobbyHomePage> {
     }
   }
 
-  void _openActivity(
+  Future<void> _openActivity(
     BuildContext context,
     String activity,
     UserProfile profile,
-  ) {
-    if (activity == 'Drawing') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => DrawingStudioPage(profile: profile),
-        ),
-      );
-      return;
-    }
-    if (activity == 'Mandala Art') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => MandalaArtPage(profile: profile),
-        ),
-      );
-      return;
-    }
-    if (activity == 'Makeup Artist') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => MakeupArtistPage(profile: profile),
-        ),
-      );
+  ) async {
+    if (!const ['Drawing', 'Mandala Art', 'Makeup Artist'].contains(activity)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('$activity studio is coming soon!'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$activity studio is coming soon!'),
-          behavior: SnackBarBehavior.floating,
-        ),
+    try {
+      final moodSession = await _startMoodSession(
+        context,
+        profile: profile,
+        activity: activity,
       );
+      if (!context.mounted || moodSession == null) return;
+      final page = switch (activity) {
+        'Drawing' => DrawingStudioPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+        'Mandala Art' => MandalaArtPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+        'Makeup Artist' => MakeupArtistPage(
+          profile: profile,
+          moodSession: moodSession,
+        ),
+        _ => throw StateError('Unknown activity: $activity'),
+      };
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (context) => page),
+      );
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start this activity: $error')),
+      );
+    }
   }
 
   @override
@@ -582,10 +868,12 @@ class HobbyActivityCard extends StatelessWidget {
 class DrawingStudioPage extends StatefulWidget {
   const DrawingStudioPage({
     this.profile = ProfileStore.defaultProfile,
+    this.moodSession,
     super.key,
   });
 
   final UserProfile profile;
+  final MoodSession? moodSession;
 
   @override
   State<DrawingStudioPage> createState() => _DrawingStudioPageState();
@@ -642,12 +930,28 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     setState(() => _strokes.removeLast());
   }
 
-  void _startNewDrawing() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => DrawingStudioPage(profile: widget.profile),
-      ),
-    );
+  Future<void> _startNewDrawing() async {
+    try {
+      final moodSession = await _startMoodSession(
+        context,
+        profile: widget.profile,
+        activity: 'Drawing',
+      );
+      if (!mounted || moodSession == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => DrawingStudioPage(
+            profile: widget.profile,
+            moodSession: moodSession,
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start a new drawing: $error')),
+      );
+    }
   }
 
   Future<void> _clearCanvas() async {
@@ -937,7 +1241,9 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
   Widget build(BuildContext context) {
     return _withCtrlSSave(
       onSave: _saveDrawing,
-      child: Scaffold(
+      child: ActivityMoodScope(
+        session: widget.moodSession,
+        child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'Back',
@@ -1011,6 +1317,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -1078,11 +1385,13 @@ class DrawingCanvasPainter extends CustomPainter {
 class MandalaArtPage extends StatefulWidget {
   const MandalaArtPage({
     this.profile = ProfileStore.defaultProfile,
+    this.moodSession,
     this.initialDesign,
     super.key,
   });
 
   final UserProfile profile;
+  final MoodSession? moodSession;
   final MandalaDesign? initialDesign;
 
   @override
@@ -1174,17 +1483,33 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
     });
   }
 
-  void _startNewMandala() {
+  Future<void> _startNewMandala() async {
     final currentIndex = _designs.indexWhere(
       (design) => design.name == _design.name,
     );
     final nextDesign = _designs[(currentIndex + 1) % _designs.length];
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            MandalaArtPage(profile: widget.profile, initialDesign: nextDesign),
-      ),
-    );
+    try {
+      final moodSession = await _startMoodSession(
+        context,
+        profile: widget.profile,
+        activity: 'Mandala Art',
+      );
+      if (!mounted || moodSession == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => MandalaArtPage(
+            profile: widget.profile,
+            moodSession: moodSession,
+            initialDesign: nextDesign,
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start a new mandala: $error')),
+      );
+    }
   }
 
   Future<void> _saveMandala() async {
@@ -1409,7 +1734,9 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   Widget build(BuildContext context) {
     return _withCtrlSSave(
       onSave: _saveMandala,
-      child: Scaffold(
+      child: ActivityMoodScope(
+        session: widget.moodSession,
+        child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'Back',
@@ -1481,6 +1808,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
               },
             ),
           ),
+        ),
         ),
       ),
     );
@@ -1564,10 +1892,12 @@ class MandalaPainter extends CustomPainter {
 class MakeupArtistPage extends StatefulWidget {
   const MakeupArtistPage({
     this.profile = ProfileStore.defaultProfile,
+    this.moodSession,
     super.key,
   });
 
   final UserProfile profile;
+  final MoodSession? moodSession;
 
   @override
   State<MakeupArtistPage> createState() => _MakeupArtistPageState();
@@ -1619,12 +1949,28 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
     });
   }
 
-  void _startNewMakeup() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => MakeupArtistPage(profile: widget.profile),
-      ),
-    );
+  Future<void> _startNewMakeup() async {
+    try {
+      final moodSession = await _startMoodSession(
+        context,
+        profile: widget.profile,
+        activity: 'Makeup Artist',
+      );
+      if (!mounted || moodSession == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => MakeupArtistPage(
+            profile: widget.profile,
+            moodSession: moodSession,
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start a new makeup look: $error')),
+      );
+    }
   }
 
   Future<void> _saveLook() async {
@@ -1848,7 +2194,9 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
   Widget build(BuildContext context) {
     return _withCtrlSSave(
       onSave: _saveLook,
-      child: Scaffold(
+      child: ActivityMoodScope(
+        session: widget.moodSession,
+        child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'Back',
@@ -1920,6 +2268,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
               },
             ),
           ),
+        ),
         ),
       ),
     );
