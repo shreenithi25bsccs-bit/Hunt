@@ -9,10 +9,7 @@ void main() {
   runApp(const HobbyHuntApp());
 }
 
-Widget _withCtrlSSave({
-  required Widget child,
-  required VoidCallback onSave,
-}) {
+Widget _withCtrlSSave({required Widget child, required VoidCallback onSave}) {
   return CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.keyS, control: true): onSave,
@@ -602,52 +599,52 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
     return _withCtrlSSave(
       onSave: _saveDrawing,
       child: Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: const Text('Drawing Studio'),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            tooltip: 'My Gallery',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const MyGalleryPage(),
-              ),
-            ),
-            icon: const Icon(Icons.collections_bookmark_outlined),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= 760) {
-                return Row(
+          title: const Text('Drawing Studio'),
+          centerTitle: false,
+          actions: [
+            IconButton(
+              tooltip: 'My Gallery',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const MyGalleryPage(),
+                ),
+              ),
+              icon: const Icon(Icons.collections_bookmark_outlined),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 760) {
+                  return Row(
+                    children: [
+                      Expanded(child: _buildCanvas()),
+                      const SizedBox(width: 16),
+                      SizedBox(width: 280, child: _buildControls(context)),
+                    ],
+                  );
+                }
+                return Column(
                   children: [
                     Expanded(child: _buildCanvas()),
-                    const SizedBox(width: 16),
-                    SizedBox(width: 280, child: _buildControls(context)),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 218, child: _buildControls(context)),
                   ],
                 );
-              }
-              return Column(
-                children: [
-                  Expanded(child: _buildCanvas()),
-                  const SizedBox(height: 12),
-                  SizedBox(height: 218, child: _buildControls(context)),
-                ],
-              );
-            },
+              },
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -983,49 +980,52 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: const Text('Mandala Studio'),
-        actions: [
-          IconButton(
-            tooltip: 'My Gallery',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const MyGalleryPage(),
-              ),
-            ),
-            icon: const Icon(Icons.collections_bookmark_outlined),
+    return _withCtrlSSave(
+      onSave: _saveMandala,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= 760) {
-                return Row(
+          title: const Text('Mandala Studio'),
+          actions: [
+            IconButton(
+              tooltip: 'My Gallery',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const MyGalleryPage(),
+                ),
+              ),
+              icon: const Icon(Icons.collections_bookmark_outlined),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 760) {
+                  return Row(
+                    children: [
+                      Expanded(child: _buildCanvas()),
+                      const SizedBox(width: 16),
+                      SizedBox(width: 300, child: _buildControls(context)),
+                    ],
+                  );
+                }
+                return Column(
                   children: [
                     Expanded(child: _buildCanvas()),
-                    const SizedBox(width: 16),
-                    SizedBox(width: 300, child: _buildControls(context)),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 230, child: _buildControls(context)),
                   ],
                 );
-              }
-              return Column(
-                children: [
-                  Expanded(child: _buildCanvas()),
-                  const SizedBox(height: 12),
-                  SizedBox(height: 230, child: _buildControls(context)),
-                ],
-              );
-            },
+              },
+            ),
           ),
         ),
       ),
@@ -1338,49 +1338,52 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: const Text('Makeup Artist Studio'),
-        actions: [
-          IconButton(
-            tooltip: 'My Gallery',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const MyGalleryPage(),
-              ),
-            ),
-            icon: const Icon(Icons.collections_bookmark_outlined),
+    return _withCtrlSSave(
+      onSave: _saveLook,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= 760) {
-                return Row(
+          title: const Text('Makeup Artist Studio'),
+          actions: [
+            IconButton(
+              tooltip: 'My Gallery',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const MyGalleryPage(),
+                ),
+              ),
+              icon: const Icon(Icons.collections_bookmark_outlined),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 760) {
+                  return Row(
+                    children: [
+                      Expanded(child: _buildFace()),
+                      const SizedBox(width: 16),
+                      SizedBox(width: 300, child: _buildControls(context)),
+                    ],
+                  );
+                }
+                return Column(
                   children: [
                     Expanded(child: _buildFace()),
-                    const SizedBox(width: 16),
-                    SizedBox(width: 300, child: _buildControls(context)),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 230, child: _buildControls(context)),
                   ],
                 );
-              }
-              return Column(
-                children: [
-                  Expanded(child: _buildFace()),
-                  const SizedBox(height: 12),
-                  SizedBox(height: 230, child: _buildControls(context)),
-                ],
-              );
-            },
+              },
+            ),
           ),
         ),
       ),

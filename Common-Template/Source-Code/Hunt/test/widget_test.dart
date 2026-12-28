@@ -1,9 +1,18 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hobby_hunt/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _pressCtrlS(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.keyS);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.keyS);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('home shows the three HobbyHunt activities', (tester) async {
@@ -276,5 +285,97 @@ void main() {
     await tester.tap(find.byTooltip('My Gallery'));
     await tester.pumpAndSettle();
     expect(find.text('Makeup Look'), findsNWidgets(2));
+  });
+
+  testWidgets('Ctrl+S saves current work in all three studios separately', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const HobbyHuntApp());
+
+    await tester.tap(find.text('Start drawing'));
+    await tester.pumpAndSettle();
+    final drawingCanvas = find.byKey(const ValueKey('drawing-canvas'));
+    final drawingCenter = tester.getCenter(drawingCanvas);
+    final gesture = await tester.startGesture(
+      drawingCenter,
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(drawingCenter + const Offset(45, 28));
+    await gesture.up();
+    await tester.pump();
+
+    await _pressCtrlS(tester);
+    var preferences = await SharedPreferences.getInstance();
+    var savedDrawings = preferences.getStringList(
+      DrawingGalleryStore.storageKey,
+    )!;
+    expect(savedDrawings, hasLength(1));
+    final firstDrawing = savedDrawings.first;
+    await _pressCtrlS(tester);
+    savedDrawings = preferences.getStringList(DrawingGalleryStore.storageKey)!;
+    expect(savedDrawings, hasLength(2));
+    expect(savedDrawings.first, firstDrawing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Color a mandala'));
+    await tester.pumpAndSettle();
+    var mandalaCanvas = tester.getRect(
+      find.byKey(const ValueKey('mandala-canvas')),
+    );
+    await tester.tapAt(
+      mandalaCanvas.center + Offset(0, -mandalaCanvas.width * 0.27 * 0.46),
+    );
+    await tester.pump();
+
+    await _pressCtrlS(tester);
+    var savedMandalas = preferences.getStringList(
+      MandalaGalleryStore.storageKey,
+    )!;
+    expect(savedMandalas, hasLength(1));
+    final firstMandala = savedMandalas.first;
+    await tester.tap(find.text('Daisy'));
+    mandalaCanvas = tester.getRect(
+      find.byKey(const ValueKey('mandala-canvas')),
+    );
+    await tester.tapAt(mandalaCanvas.center);
+    await tester.pump();
+    await _pressCtrlS(tester);
+    savedMandalas = preferences.getStringList(MandalaGalleryStore.storageKey)!;
+    expect(savedMandalas, hasLength(2));
+    expect(savedMandalas.first, firstMandala);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try a look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eyeshadow'));
+    await tester.tap(find.byTooltip('Golden'));
+    await _pressCtrlS(tester);
+
+    preferences = await SharedPreferences.getInstance();
+    var savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey)!;
+    expect(savedLooks, hasLength(1));
+    final firstLook = savedLooks.first;
+    await tester.tap(find.text('Lipstick'));
+    await tester.tap(find.byTooltip('Plum'));
+    await _pressCtrlS(tester);
+    savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey)!;
+    expect(savedLooks, hasLength(2));
+    expect(savedLooks.first, firstLook);
+
+    final galleryItems = await MyGalleryStore.load();
+    expect(galleryItems.where((item) => item.title == 'Drawing'), hasLength(2));
+    expect(
+      galleryItems.where((item) => item.title == 'Mandala Art'),
+      hasLength(2),
+    );
+    expect(
+      galleryItems.where((item) => item.title == 'Makeup Look'),
+      hasLength(2),
+    );
   });
 }

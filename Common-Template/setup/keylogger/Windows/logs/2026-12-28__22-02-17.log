@@ -53,4 +53,10 @@ prompt_8[BACKSPACE]9[RSHIFT];_[CAPSLOCK]C[CAPSLOCK]trl_[RSHIFT][RSHIFT]+_[CAPSLO
 [CAPSLOCK]M[CAPSLOCK]ake_[CAPSLOCK]C[CAPSLOCK]trl_[RSHIFT]+_[CAPSLOCK]S[CAPSLOCK]_work_in_all_three_activities.[CAPSLOCK]I[CAPSLOCK]t_should_save_only_the_current_artwork_and_must_not_change_any_previously_save_d[BACKSPACE][BACKSPACE]d_artworkpr[BACKSPACE][BACKSPACE]git_add_.
 g[BACKSPACE]git_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_8[RSHIFT]'
 git_pusho[BACKSPACE]_origin_main
+git_add_.
+gir_[BACKSPACE][BACKSPACE]t_commit_-m_[RSHIFT]'[CAPSLOCK]C[CAPSLOCK]ommit_9[RSHIFT]'
+git_push_origin_main
+[CAPSLOCK]O[BACKSPACE]P[CAPSLOCK]rompt_10[RSHIFT];[RSHIFT]
+_[CAPSLOCK]M[CAPSLOCK]y_gallery[RSHIFT]
+[CAPSLOCK]C[CAPSLOCK]reate_a_beauto[BACKSPACE]iful_my_gallery_page.[CAPSLOCK]S[CAPSLOCK]how_all_my_saved_drawings,mandala_designs,_and_makeup_designs_with_small_pictures_and_saved_dates
 g
