@@ -6,6 +6,10 @@ confirmation, and a local save gallery. Mandala Studio offers three patterns
 with click-to-color petals and separate saves in My Gallery. Makeup Artist
 Studio previews lipstick, eyeshadow, and blush on a face template with
 selectable shades, and saves each makeup look separately in My Gallery.
+Saving an artwork opens a short, skippable check-in about feelings and enjoyment;
+mandala check-ins also cover color impressions and relaxation, while makeup
+check-ins ask how easy the look was to create. Saved reflections appear with
+their artwork in the read-only preview.
 My Gallery combines all three kinds of saved work in a dated thumbnail grid.
 Each activity also shows recent saves beside the workspace on wide screens and
 in a compact thumbnail strip on smaller screens. Select a thumbnail to open a

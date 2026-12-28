@@ -33,6 +33,12 @@ Future<void> _skipMandalaReflection(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _skipMakeupReflection(WidgetTester tester) async {
+  expect(find.text('A quick makeup check-in'), findsOneWidget);
+  await tester.tap(find.text('Skip for now'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -421,12 +427,26 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
+    expect(find.text('A quick makeup check-in'), findsOneWidget);
     expect(
       find.text('Makeup look saved to My Gallery. Older looks are safe.'),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Yes!'));
+    await tester.tap(find.text('Yes!'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Easy'));
+    await tester.tap(find.text('Easy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reflection'));
+    await tester.pumpAndSettle();
 
     var preferences = await SharedPreferences.getInstance();
+    final firstSavedLook = SavedMakeupLook.fromJson(
+      preferences.getStringList(MakeupGalleryStore.storageKey)!.first,
+    );
+    expect(firstSavedLook.enjoyment, 'Yes!');
+    expect(firstSavedLook.ease, 'Easy');
     expect(
       preferences.getStringList(MakeupGalleryStore.storageKey),
       hasLength(1),
@@ -440,6 +460,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
+    await _skipMakeupReflection(tester);
 
     preferences = await SharedPreferences.getInstance();
     final savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey);
@@ -476,6 +497,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save look'));
     await tester.pumpAndSettle();
+    await _skipMakeupReflection(tester);
 
     await tester.ensureVisible(find.text('Start new makeup'));
     await tester.pumpAndSettle();
@@ -580,6 +602,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Golden'));
     await _pressCtrlS(tester);
+    await _skipMakeupReflection(tester);
 
     preferences = await SharedPreferences.getInstance();
     var savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey)!;
@@ -590,6 +613,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Plum'));
     await _pressCtrlS(tester);
+    await _skipMakeupReflection(tester);
     savedLooks = preferences.getStringList(MakeupGalleryStore.storageKey)!;
     expect(savedLooks, hasLength(2));
     expect(savedLooks.first, firstLook);

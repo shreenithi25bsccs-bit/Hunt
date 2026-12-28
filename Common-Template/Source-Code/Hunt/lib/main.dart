@@ -1630,8 +1630,9 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
   Future<void> _saveLook() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
+    late SavedMakeupLook savedLook;
     try {
-      await MakeupGalleryStore.save(
+      savedLook = await MakeupGalleryStore.save(
         profileId: widget.profile.id,
         lipstick: _productColors[MakeupProduct.lipstick]!,
         eyeshadow: _productColors[MakeupProduct.eyeshadow]!,
@@ -1651,8 +1652,36 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not save your makeup look: $error')),
       );
+      return;
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+
+    if (!mounted) return;
+    final reflection = await showDialog<MakeupReflection>(
+      context: context,
+      builder: (context) => const MakeupReflectionDialog(),
+    );
+    if (reflection == null || !mounted) return;
+
+    try {
+      await MakeupGalleryStore.saveReflection(
+        profileId: widget.profile.id,
+        lookId: savedLook.id,
+        enjoyment: reflection.enjoyment.label,
+        ease: reflection.ease.label,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thanks! Your reflection was saved.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Makeup look saved, but reflection failed: $error'),
+        ),
+      );
     }
   }
 
@@ -2462,6 +2491,108 @@ class _MandalaReflectionDialogState extends State<MandalaReflectionDialog> {
   }
 }
 
+enum MakeupQuizEnjoyment {
+  yes('Yes!'),
+  aLittle('A little'),
+  notReally('Not really');
+
+  const MakeupQuizEnjoyment(this.label);
+
+  final String label;
+}
+
+enum MakeupQuizEase {
+  easy('Easy'),
+  mostlyEasy('Mostly easy'),
+  tricky('A bit tricky');
+
+  const MakeupQuizEase(this.label);
+
+  final String label;
+}
+
+class MakeupReflection {
+  const MakeupReflection({required this.enjoyment, required this.ease});
+
+  final MakeupQuizEnjoyment enjoyment;
+  final MakeupQuizEase ease;
+}
+
+class MakeupReflectionDialog extends StatefulWidget {
+  const MakeupReflectionDialog({super.key});
+
+  @override
+  State<MakeupReflectionDialog> createState() => _MakeupReflectionDialogState();
+}
+
+class _MakeupReflectionDialogState extends State<MakeupReflectionDialog> {
+  MakeupQuizEnjoyment? _enjoyment;
+  MakeupQuizEase? _ease;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('A quick makeup check-in'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Did you enjoy creating this look?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final option in MakeupQuizEnjoyment.values)
+                  ChoiceChip(
+                    label: Text(option.label),
+                    selected: _enjoyment == option,
+                    onSelected: (_) => setState(() => _enjoyment = option),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'How easy did it feel?',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final option in MakeupQuizEase.values)
+                  ChoiceChip(
+                    label: Text(option.label),
+                    selected: _ease == option,
+                    onSelected: (_) => setState(() => _ease = option),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Skip for now'),
+        ),
+        FilledButton(
+          onPressed: _enjoyment == null || _ease == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  MakeupReflection(enjoyment: _enjoyment!, ease: _ease!),
+                ),
+          child: const Text('Save reflection'),
+        ),
+      ],
+    );
+  }
+}
+
 class MandalaGalleryStore {
   const MandalaGalleryStore._();
 
@@ -2585,6 +2716,43 @@ class MakeupGalleryStore {
     }
     return look;
   }
+
+  static Future<SavedMakeupLook> saveReflection({
+    required String profileId,
+    required String lookId,
+    required String enjoyment,
+    required String ease,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final records = preferences.getStringList(storageKey) ?? <String>[];
+    final index = records.indexWhere((encoded) {
+      final data = jsonDecode(encoded) as Map<String, dynamic>;
+      return data['id'] == lookId &&
+          (data['profileId'] as String? ?? ProfileStore.defaultProfileId) ==
+              profileId;
+    });
+    if (index < 0) {
+      throw StateError('The saved makeup look could not be found.');
+    }
+
+    final look = SavedMakeupLook.fromJson(records[index]);
+    final updatedLook = SavedMakeupLook(
+      id: look.id,
+      profileId: look.profileId,
+      savedAt: look.savedAt,
+      lipstick: look.lipstick,
+      eyeshadow: look.eyeshadow,
+      blush: look.blush,
+      enjoyment: enjoyment,
+      ease: ease,
+    );
+    records[index] = updatedLook.toJson();
+    final saved = await preferences.setStringList(storageKey, records);
+    if (!saved) {
+      throw Exception('Local storage did not confirm the reflection save.');
+    }
+    return updatedLook;
+  }
 }
 
 class SavedMandala {
@@ -2673,6 +2841,8 @@ class SavedMakeupLook {
     required this.lipstick,
     required this.eyeshadow,
     required this.blush,
+    this.enjoyment,
+    this.ease,
   });
 
   final String id;
@@ -2681,6 +2851,8 @@ class SavedMakeupLook {
   final Color lipstick;
   final Color eyeshadow;
   final Color blush;
+  final String? enjoyment;
+  final String? ease;
 
   String toJson() => jsonEncode({
     'id': id,
@@ -2689,6 +2861,8 @@ class SavedMakeupLook {
     'lipstick': lipstick.toARGB32(),
     'eyeshadow': eyeshadow.toARGB32(),
     'blush': blush.toARGB32(),
+    'enjoyment': enjoyment,
+    'ease': ease,
   });
 
   factory SavedMakeupLook.fromJson(String encoded) {
@@ -2700,6 +2874,8 @@ class SavedMakeupLook {
       lipstick: Color((data['lipstick'] as num).toInt()),
       eyeshadow: Color((data['eyeshadow'] as num).toInt()),
       blush: Color((data['blush'] as num).toInt()),
+      enjoyment: data['enjoyment'] as String?,
+      ease: data['ease'] as String?,
     );
   }
 }
@@ -3174,6 +3350,16 @@ class _ArtworkViewerPageState extends State<ArtworkViewerPage> {
                         'Mandala check-in: colors ${item.mandala?.colorMood ?? 'not recorded'}, '
                         'relaxation ${item.mandala?.relaxation ?? 'not recorded'}, '
                         'enjoyment ${item.mandala?.enjoyment ?? 'not recorded'}.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  if (item.makeup?.enjoyment != null ||
+                      item.makeup?.ease != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Makeup check-in: enjoyment ${item.makeup?.enjoyment ?? 'not recorded'}, '
+                        'ease ${item.makeup?.ease ?? 'not recorded'}.',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
