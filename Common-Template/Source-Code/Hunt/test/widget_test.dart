@@ -378,4 +378,46 @@ void main() {
       hasLength(2),
     );
   });
+
+  testWidgets('My Gallery shows dated picture cards for all three activities', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await DrawingGalleryStore.save(
+      canvasSize: const Size(100, 100),
+      strokes: [
+        DrawingStroke(
+          color: Colors.deepPurple,
+          width: 5,
+          points: const [Offset(10, 10), Offset(80, 80)],
+        ),
+      ],
+    );
+    await MandalaGalleryStore.save(
+      design: const MandalaDesign('Lotus', [8, 12, 16]),
+      coloredPetals: [
+        List<Color?>.filled(8, Colors.pink),
+        List<Color?>.filled(12, null),
+        List<Color?>.filled(16, null),
+      ],
+      centerColor: Colors.amber,
+    );
+    await MakeupGalleryStore.save(
+      lipstick: Colors.pink,
+      eyeshadow: Colors.deepPurple,
+      blush: Colors.orange,
+    );
+
+    await tester.pumpWidget(const HobbyHuntApp());
+    await tester.tap(find.byTooltip('My Gallery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your creative moments'), findsOneWidget);
+    expect(find.text('3 saves'), findsOneWidget);
+    expect(find.byType(SavedGalleryItemTile), findsNWidgets(3));
+    expect(find.text('Drawing'), findsOneWidget);
+    expect(find.text('Mandala Art'), findsOneWidget);
+    expect(find.text('Makeup Look'), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_today_rounded), findsNWidgets(3));
+  });
 }

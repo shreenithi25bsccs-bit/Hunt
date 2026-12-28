@@ -311,6 +311,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
 
   final List<DrawingStroke> _strokes = [];
   final GlobalKey _canvasBoundaryKey = GlobalKey();
+  final GlobalKey<PreviousArtworkPanelState> _previousArtworkKey = GlobalKey();
   Color _selectedColor = _colors.first.color;
   double _brushSize = 6;
   bool _isErasing = false;
@@ -403,6 +404,7 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
         ),
       );
       if (!mounted) return;
+      _previousArtworkKey.currentState?.reload();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Saved to your gallery. Older drawings are safe.'),
@@ -630,13 +632,38 @@ class _DrawingStudioPageState extends State<DrawingStudioPage> {
                     children: [
                       Expanded(child: _buildCanvas()),
                       const SizedBox(width: 16),
-                      SizedBox(width: 280, child: _buildControls(context)),
+                      SizedBox(
+                        width: 300,
+                        child: Column(
+                          children: [
+                            Expanded(flex: 3, child: _buildControls(context)),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              flex: 2,
+                              child: PreviousArtworkPanel(
+                                key: _previousArtworkKey,
+                                type: GalleryArtworkType.drawing,
+                                horizontal: false,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   );
                 }
                 return Column(
                   children: [
                     Expanded(child: _buildCanvas()),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 96,
+                      child: PreviousArtworkPanel(
+                        key: _previousArtworkKey,
+                        type: GalleryArtworkType.drawing,
+                        horizontal: true,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(height: 218, child: _buildControls(context)),
                   ],
@@ -737,6 +764,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
   late List<List<Color?>> _coloredPetals;
   Color? _centerColor;
   bool _isSaving = false;
+  final GlobalKey<PreviousArtworkPanelState> _previousArtworkKey = GlobalKey();
 
   @override
   void initState() {
@@ -811,6 +839,7 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
         centerColor: _centerColor,
       );
       if (!mounted) return;
+      _previousArtworkKey.currentState?.reload();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -1013,13 +1042,38 @@ class _MandalaArtPageState extends State<MandalaArtPage> {
                     children: [
                       Expanded(child: _buildCanvas()),
                       const SizedBox(width: 16),
-                      SizedBox(width: 300, child: _buildControls(context)),
+                      SizedBox(
+                        width: 300,
+                        child: Column(
+                          children: [
+                            Expanded(flex: 3, child: _buildControls(context)),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              flex: 2,
+                              child: PreviousArtworkPanel(
+                                key: _previousArtworkKey,
+                                type: GalleryArtworkType.mandala,
+                                horizontal: false,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   );
                 }
                 return Column(
                   children: [
                     Expanded(child: _buildCanvas()),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 96,
+                      child: PreviousArtworkPanel(
+                        key: _previousArtworkKey,
+                        type: GalleryArtworkType.mandala,
+                        horizontal: true,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(height: 230, child: _buildControls(context)),
                   ],
@@ -1141,6 +1195,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
   MakeupProduct _selectedProduct = _products.first;
   late Map<MakeupProduct, Color> _productColors;
   bool _isSaving = false;
+  final GlobalKey<PreviousArtworkPanelState> _previousArtworkKey = GlobalKey();
 
   @override
   void initState() {
@@ -1169,6 +1224,7 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
         blush: _productColors[MakeupProduct.blush]!,
       );
       if (!mounted) return;
+      _previousArtworkKey.currentState?.reload();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -1371,13 +1427,38 @@ class _MakeupArtistPageState extends State<MakeupArtistPage> {
                     children: [
                       Expanded(child: _buildFace()),
                       const SizedBox(width: 16),
-                      SizedBox(width: 300, child: _buildControls(context)),
+                      SizedBox(
+                        width: 300,
+                        child: Column(
+                          children: [
+                            Expanded(flex: 3, child: _buildControls(context)),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              flex: 2,
+                              child: PreviousArtworkPanel(
+                                key: _previousArtworkKey,
+                                type: GalleryArtworkType.makeup,
+                                horizontal: false,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   );
                 }
                 return Column(
                   children: [
                     Expanded(child: _buildFace()),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 96,
+                      child: PreviousArtworkPanel(
+                        key: _previousArtworkKey,
+                        type: GalleryArtworkType.makeup,
+                        horizontal: true,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(height: 230, child: _buildControls(context)),
                   ],
@@ -1851,11 +1932,229 @@ class GalleryItem {
     return 'Makeup Look';
   }
 
+  Color get accentColor {
+    if (drawing != null) return const Color(0xFFF0E8FF);
+    if (mandala != null) return const Color(0xFFFFEDE8);
+    return const Color(0xFFE5F4F0);
+  }
+
+  IconData get icon {
+    if (drawing != null) return Icons.brush_rounded;
+    if (mandala != null) return Icons.blur_circular_rounded;
+    return Icons.face_retouching_natural_rounded;
+  }
+
   CustomPainter get previewPainter {
     if (drawing != null) return SavedDrawingPainter(drawing!);
     if (mandala != null) return SavedMandalaPainter(mandala!);
     if (makeup != null) return SavedMakeupPainter(makeup!);
     throw StateError('Gallery item has no preview.');
+  }
+}
+
+enum GalleryArtworkType { drawing, mandala, makeup }
+
+class PreviousArtworkPanel extends StatefulWidget {
+  const PreviousArtworkPanel({
+    required this.type,
+    required this.horizontal,
+    super.key,
+  });
+
+  final GalleryArtworkType type;
+  final bool horizontal;
+
+  @override
+  State<PreviousArtworkPanel> createState() => PreviousArtworkPanelState();
+}
+
+class PreviousArtworkPanelState extends State<PreviousArtworkPanel> {
+  late Future<List<GalleryItem>> _items;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = MyGalleryStore.load();
+  }
+
+  void reload() {
+    setState(() => _items = MyGalleryStore.load());
+  }
+
+  bool _isCurrentType(GalleryItem item) => switch (widget.type) {
+    GalleryArtworkType.drawing => item.drawing != null,
+    GalleryArtworkType.mandala => item.mandala != null,
+    GalleryArtworkType.makeup => item.makeup != null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final title = switch (widget.type) {
+      GalleryArtworkType.drawing => 'Past drawings',
+      GalleryArtworkType.mandala => 'Past mandalas',
+      GalleryArtworkType.makeup => 'Past makeup looks',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F2FA),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: FutureBuilder<List<GalleryItem>>(
+              future: _items,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Could not load past work: ${snapshot.error}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                }
+
+                final items = snapshot.data!
+                    .where(_isCurrentType)
+                    .take(5)
+                    .toList();
+                if (items.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'Your saved work will show up here.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                }
+
+                if (widget.horizontal) {
+                  return ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 10),
+                    itemBuilder: (context, index) => PreviousArtworkTile(
+                      item: items[index],
+                      horizontal: true,
+                    ),
+                  );
+                }
+
+                return ListView.separated(
+                  itemCount: items.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 8),
+                  itemBuilder: (context, index) => PreviousArtworkTile(
+                    item: items[index],
+                    horizontal: false,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PreviousArtworkTile extends StatelessWidget {
+  const PreviousArtworkTile({
+    required this.item,
+    required this.horizontal,
+    super.key,
+  });
+
+  final GalleryItem item;
+  final bool horizontal;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = item.savedAt.toLocal();
+    final dateLabel =
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.day.toString().padLeft(2, '0')}/'
+        '${date.year}';
+    final preview = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: ColoredBox(
+        color: item.accentColor.withValues(alpha: 0.35),
+        child: CustomPaint(
+          painter: item.previewPainter,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    if (horizontal) {
+      return SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            Expanded(child: preview),
+            const SizedBox(height: 4),
+            Text(
+              dateLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 70,
+      child: Row(
+        children: [
+          SizedBox(width: 70, height: 70, child: preview),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  dateLabel,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1960,21 +2259,101 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 6),
-                    const Text('Save a drawing or mandala to see it here.'),
+                    const Text(
+                      'Save a drawing, mandala, or makeup look to see it here.',
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               ),
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => SavedGalleryItemTile(
-              item: items[index],
-              key: ValueKey('gallery-item-${items[index].id}'),
-            ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your creative moments',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Drawings, mandalas, and makeup looks',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${items.length} ${items.length == 1 ? 'save' : 'saves'}',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1360),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 1100
+                            ? 4
+                            : constraints.maxWidth >= 760
+                            ? 3
+                            : constraints.maxWidth >= 520
+                            ? 2
+                            : 1;
+                        return GridView.builder(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: items.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                childAspectRatio: columns <= 2 ? 0.88 : 0.95,
+                              ),
+                          itemBuilder: (context, index) => SavedGalleryItemTile(
+                            item: items[index],
+                            key: ValueKey('gallery-item-${items[index].id}'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -1995,28 +2374,38 @@ class SavedGalleryItemTile extends StatelessWidget {
         '${date.day.toString().padLeft(2, '0')} '
         '${date.hour.toString().padLeft(2, '0')}:'
         '${date.minute.toString().padLeft(2, '0')}';
+    final theme = Theme.of(context);
+    final itemColor = item.drawing != null
+        ? const Color(0xFFF0E8FF)
+        : item.mandala != null
+        ? const Color(0xFFFFEDE8)
+        : const Color(0xFFE5F4F0);
+    final itemIcon = item.drawing != null
+        ? Icons.brush_rounded
+        : item.mandala != null
+        ? Icons.blur_circular_rounded
+        : Icons.face_retouching_natural_rounded;
 
     return Card(
       elevation: 0,
       color: Colors.white,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         side: const BorderSide(color: Color(0xFFE8E1EC)),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 120,
-              height: 120,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFFE8E1EC)),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: ColoredBox(
+                  color: item.drawing != null
+                      ? const Color(0xFFFFFBFF)
+                      : itemColor.withValues(alpha: 0.4),
                   child: CustomPaint(
                     painter: item.previewPainter,
                     child: const SizedBox.expand(),
@@ -2024,28 +2413,61 @@ class SavedGalleryItemTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    dateLabel,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: itemColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(itemIcon, size: 17),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_rounded,
+                      size: 14,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        dateLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
